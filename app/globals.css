@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest: #2f3e2c;
+  --color-forest-deep: #232f21;
+  --color-moss: #5d6b3f;
+  --color-clay: #a4572f;
+  --color-clay-dark: #8a4624;
+  --color-sand: #f6f1e8;
+  --color-stone: #ebe3d6;
+  --color-ink: #1f1f1b;
+  --color-muted: #5b5a52;
+  --color-whatsapp: #1f9e4d;
+  --color-whatsapp-dark: #188041;
+
+  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-sand text-ink font-sans;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    @apply font-serif text-forest;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-clay);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Header: solid by default; transparent over a hero while at the top of the page. */
+.site-header {
+  background-color: color-mix(in srgb, var(--color-sand) 92%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--color-forest);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.06);
+}
+body:has([data-hero]) .site-header[data-top="true"] {
+  background-color: transparent;
+  backdrop-filter: none;
+  color: #fff;
+  box-shadow: none;
+}
+
+/* Gentle reveal on scroll, no JavaScript. Browsers without scroll timelines show content as-is. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Slow settle-in zoom on the hero photo. */
+@media (prefers-reduced-motion: no-preference) {
+  .kenburns {
+    animation: kenburns 14s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  }
+  .hero-in > * {
+    animation: rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-in > *:nth-child(2) { animation-delay: 0.12s; }
+  .hero-in > *:nth-child(3) { animation-delay: 0.24s; }
+  .hero-in > *:nth-child(4) { animation-delay: 0.36s; }
+}
+@keyframes kenburns {
+  from { transform: scale(1.1); }
+  to { transform: scale(1); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Image drifts slightly as its section scrolls past. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes drift {
+  from { transform: scale(1.15) translateY(-4%); }
+  to { transform: scale(1.15) translateY(4%); }
+}
+@keyframes scrollcue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+
+/* Inquiry form: each question slides in. */
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}

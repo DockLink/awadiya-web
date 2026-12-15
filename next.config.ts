@@ -1,0 +1,38 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  experimental: {
+    agentFeedback: true,
+  },
+  cacheComponents: true,
+  partialPrefetching: true,
+  async redirects() {
+    // Old avadiya.com addresses, so existing Google results and shared links keep working.
+    return [
+      { source: "/1-world-yoga-shala-ella", destination: "/ella-yoga-classes", permanent: true },
+      { source: "/avadiya-spiritual-retreat", destination: "/retreats", permanent: true },
+      { source: "/awakening-yoga-retreat", destination: "/retreats", permanent: true },
+      { source: "/ayurveda-medicines", destination: "/retreats", permanent: true },
+      { source: "/forest-living-immersion", destination: "/retreats", permanent: true },
+      { source: "/jungle-reset", destination: "/retreats", permanent: true },
+      { source: "/about-us", destination: "/our-story", permanent: true },
+      { source: "/contact-us", destination: "/contact", permanent: true },
+      { source: "/m/bookings", destination: "/contact", permanent: true },
+      { source: "/m/account", destination: "/", permanent: true },
+    ];
+  },
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;

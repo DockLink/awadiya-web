@@ -1,0 +1,59 @@
+# Avadiya website
+
+Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · TypeScript.
+
+```bash
+yarn dev      # http://localhost:3000
+yarn build    # production build
+yarn start    # serve the production build
+```
+
+## Everyday edits
+
+| To change… | Edit |
+|---|---|
+| Phone, WhatsApp, email, addresses, socials, prices | `data/site.ts` |
+| Retreat dates, status (`open` / `few` / `full`), spots left | `data/retreats.ts` (past dates hide automatically) |
+| Home page FAQ | `data/faq.ts` |
+| Guest reviews (section hidden while empty) | `data/reviews.ts` |
+| Ella class timetable (page shows "message us" while empty) | `data/schedule.ts` |
+| Ella prices, payment methods, walk-in policy, directions, facilities | `data/ella.ts` |
+| Teachers | `data/teachers.ts` |
+| Gallery photos, alt text, categories, YouTube videos (section hidden while empty) | `data/gallery.ts` |
+| Our Story: story text, opening quote, timeline years, vision, mission, values, team | `data/story.ts` |
+| Retreat page: inclusions, itinerary, rooms, travel, deposit & cancellation, Ravana Falls (empty items stay hidden) | `data/retreat.ts` |
+| Logo | `components/ui/Logo.tsx` |
+
+## Home page images
+
+Web-ready copies live in `public/images/home/`. To swap one, replace the file keeping the **same name**; sizes, crops and AVIF/WebP versions are handled automatically.
+
+| File | Shot | Shape |
+|---|---|---|
+| `hero.jpg` | Wide, calm: shala or jungle, space for text bottom-left | Landscape, ≥ 2400px wide |
+| `ella-studio.jpg` | Class in the Ella shala | Portrait-ish, ≥ 1200px |
+| `avadiya-retreat.jpg` | Retreat grounds | Portrait-ish, ≥ 1200px |
+| `day-first-light.jpg` / `day-morning.jpg` / `day-afternoon.jpg` / `day-evening.jpg` | One per time of day | Portrait 3:4, ≥ 1000px |
+| `christina.jpg` | Portrait of Christina | Portrait 4:5, ≥ 1000px |
+| `og-home.jpg` | Link-preview image | Exactly 1200 × 630 |
+| `interlude.jpg` | Full-width river scene | Landscape, ≥ 2400px wide |
+| `life-*.jpg` | "Life at Avadiya" mosaic | Any, ≥ 1400px |
+
+Update the matching `alt` text in `components/home/*.tsx` if the new photo shows something different.
+
+## Adding or changing images
+
+Originals → web images are listed in `scripts/image-manifest.mjs`. Add a line, then run
+`node scripts/prepare-images.mjs` (macOS; `--force` rebuilds existing files).
+
+## Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL (default `https://avadiya.com`) |
+| `NEXT_PUBLIC_NEWSLETTER_ACTION` | Form endpoint (Mailchimp/Brevo/Formspree). Footer signup appears once set. |
+| `RESEND_API_KEY` | Sends the Contact page inquiry form by email ([resend.com](https://resend.com), free tier). Without it, the form shows guests a one-tap WhatsApp/email fallback with their message. |
+| `CONTACT_TO_EMAIL` | Where inquiries go (default: the email in `data/site.ts`). |
+| `CONTACT_FROM_EMAIL` | Sender on a domain verified in Resend, e.g. `Avadiya <hello@avadiya.com>`. Also turns on the automatic "We got your message" reply to guests. Without it, Resend's test sender is used, which only delivers to the Resend account's own email. |
+
+See `docs/homepage-plan.md` for the full content plan.
