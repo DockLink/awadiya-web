@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { formatDay, todayInSriLankaNow, upcomingDays, type Bookable } from "@/lib/booking";
 import { Minus, Plus } from "@/components/ui/Icons";
+import { placeholderFor } from "@/lib/cms/ella-types";
 
 /* ---------- Today in Sri Lanka, client only ---------- */
 
@@ -43,7 +44,20 @@ export function GuestStepper({ value, onChange, max, id, label = "Guests" }: { v
 
 /* ---------- Day chips for classes ---------- */
 
-export function DayPicker({ value, onChange, daysAhead, label = "Pick a day" }: { value: string; onChange: (d: string) => void; daysAhead: number; label?: string }) {
+export function DayPicker({
+  value,
+  onChange,
+  daysAhead,
+  closed = [],
+  label = "Pick a day",
+}: {
+  value: string;
+  onChange: (d: string) => void;
+  daysAhead: number;
+  /** Days the shala is closed; they are left out. */
+  closed?: string[];
+  label?: string;
+}) {
   const today = useToday();
   const days = today ? upcomingDays(today, daysAhead) : [];
   return (
@@ -53,6 +67,7 @@ export function DayPicker({ value, onChange, daysAhead, label = "Pick a day" }: 
         {today === null
           ? Array.from({ length: 7 }, (_, i) => <span key={i} className="h-[4.25rem] w-16 shrink-0 animate-pulse rounded-xl bg-stone" />)
           : days.map((d, i) => {
+              if (closed.includes(d)) return null;
               const selected = d === value;
               return (
                 <button
@@ -102,7 +117,7 @@ export function PhotoCarousel({ item, sizes, priority = false }: { item: Bookabl
       >
         {item.images.map((img, i) => (
           <div key={i} className="relative h-full w-full shrink-0 snap-center" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`}>
-            <Image src={img.src} alt={img.alt} fill placeholder="blur" sizes={sizes} priority={priority && i === 0} className="object-cover" />
+            <Image src={img.src} alt={img.alt} fill placeholder={placeholderFor(img.src)} sizes={sizes} priority={priority && i === 0} className="object-cover" />
           </div>
         ))}
       </div>

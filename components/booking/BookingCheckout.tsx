@@ -11,6 +11,7 @@ import {
   bookingSummary,
   bookingTotal,
   describeBooking,
+  firstOpenDay,
   formatDay,
   formatMoney,
   MAX_BOOKING_MESSAGE,
@@ -22,6 +23,7 @@ import {
   type BookingValues,
 } from "@/lib/booking";
 import { waLink } from "@/lib/whatsapp";
+import { placeholderFor } from "@/lib/cms/ella-types";
 import { ArrowRight, Check, WhatsAppIcon } from "@/components/ui/Icons";
 import { DayPicker, GuestStepper, useToday } from "@/components/booking/controls";
 
@@ -89,7 +91,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
 
   const item = items.find((i) => i.id === itemId);
   // A class with no valid day picked yet defaults to today.
-  const date = item?.dates.mode === "pick" ? pickedDate || today || "" : "";
+  const date = item?.dates.mode === "pick" ? pickedDate || firstOpenDay(today, item) || "" : "";
   const values: BookingValues = { item: itemId, guests: String(guests), date, experience, ...details };
   const index = STEPS.findIndex((s) => s.id === step);
 
@@ -226,7 +228,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
                 <div className="mt-8 space-y-6 rounded-2xl bg-white p-5 ring-1 ring-forest/10 sm:p-7">
                   {item.dates.mode === "pick" ? (
                     <div>
-                      <DayPicker value={date} onChange={(d) => (setPickedDate(d), setErrors((x) => ({ ...x, date: undefined })))} daysAhead={item.dates.daysAhead} label="Which day?" />
+                      <DayPicker value={date} onChange={(d) => (setPickedDate(d), setErrors((x) => ({ ...x, date: undefined })))} daysAhead={item.dates.daysAhead} closed={item.dates.closed} label="Which day?" />
                       <p className="mt-2 text-sm text-muted">Classes run every day, {site.locations.ella.hours.replace("Open daily, ", "")}. We&rsquo;ll confirm the class times for your day.</p>
                       {errors.date && <ErrorText>{errors.date}</ErrorText>}
                     </div>
@@ -444,7 +446,7 @@ function Summary({ item, guests, date }: { item?: Bookable; guests: number; date
         {item ? (
           <>
             <div className="relative aspect-[16/9]">
-              <Image src={item.images[0].src} alt={item.images[0].alt} fill placeholder="blur" sizes="(min-width: 1024px) 22rem, 100vw" className="object-cover" />
+              <Image src={item.images[0].src} alt={item.images[0].alt} fill placeholder={placeholderFor(item.images[0].src)} sizes="(min-width: 1024px) 22rem, 100vw" className="object-cover" />
             </div>
             <div className="p-5">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-clay">{item.dates.mode === "pick" ? (date ? formatDay(date, { weekday: "long", day: "numeric", month: "long" }) : "Choose a day") : item.when}</p>

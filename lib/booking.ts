@@ -4,7 +4,7 @@
  *
  * A booking is a request, not a payment: the team confirms by WhatsApp or email.
  */
-import type { StaticImageData } from "next/image";
+import type { ImageSrc } from "@/lib/cms/ella-types";
 
 export type Currency = "USD" | "LKR";
 
@@ -22,7 +22,7 @@ export type Bookable = {
   /** Small caps line under the summary, e.g. "4 days · Avadiya, Maligawila". */
   meta: string;
   /** First photo is the cover; the rest are swipeable on the card. */
-  images: { src: StaticImageData; alt: string }[];
+  images: { src: ImageSrc; alt: string }[];
   price: number;
   currency: Currency;
   /** "per person", "per class"… */
@@ -33,7 +33,7 @@ export type Bookable = {
   offer?: string;
   maxGuests: number;
   /** Retreats have fixed dates; classes ask the guest to pick a day. */
-  dates: { mode: "fixed"; start: string; end: string } | { mode: "pick"; daysAhead: number };
+  dates: { mode: "fixed"; start: string; end: string } | { mode: "pick"; daysAhead: number; /** Days the shala is closed (YYYY-MM-DD). */ closed?: string[] };
 };
 
 export const formatMoney = (n: number, currency: Currency) => `${currency} ${n.toLocaleString("en-US")}`;
@@ -55,6 +55,13 @@ export function addDays(iso: string, n: number) {
 
 export function upcomingDays(today: string, count: number) {
   return Array.from({ length: count }, (_, i) => addDays(today, i));
+}
+
+/** The first day from today that isn't a closure, for a class's default day. */
+export function firstOpenDay(today: string | null, item: Bookable | undefined) {
+  if (!today || item?.dates.mode !== "pick") return today;
+  const closed = item.dates.closed ?? [];
+  return upcomingDays(today, item.dates.daysAhead + 1).find((d) => !closed.includes(d)) ?? today;
 }
 
 /** "Wed 16 Dec" */
@@ -97,6 +104,7 @@ export function validateSelection(v: BookingValues, item: Bookable | undefined, 
     const date = v.date ?? "";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = "Please choose a day.";
     else if (today && (date < today || date > addDays(today, item.dates.daysAhead))) errors.date = "Please choose one of the days shown.";
+    else if (item.dates.closed?.includes(date)) errors.date = "The shala is closed that day. Please choose another day.";
   }
   if (v.experience && !(BOOKING_EXPERIENCE as readonly string[]).includes(v.experience)) errors.experience = "Please choose one of the options.";
   return errors;

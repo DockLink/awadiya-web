@@ -1,6 +1,7 @@
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { Container } from "@/components/ui/Section";
+import { placeholderFor, type ImageSrc } from "@/lib/cms/ella-types";
 
 /** Photo header for inner pages. Shorter than the home hero; keeps the transparent header. */
 export function PageHero({
@@ -14,7 +15,7 @@ export function PageHero({
   position = "50% 50%",
   short = false,
 }: {
-  image: StaticImageData;
+  image: ImageSrc;
   alt: string;
   eyebrow: string;
   title: ReactNode;
@@ -28,7 +29,7 @@ export function PageHero({
   return (
     <section data-hero aria-labelledby="page-title" className={`relative isolate flex items-end overflow-hidden bg-forest-deep text-white ${short ? "min-h-[56svh] md:min-h-[52vh]" : "min-h-[78svh] md:min-h-[72vh]"}`}>
       <div className="absolute inset-0 -z-20 overflow-hidden">
-        <Image src={image} alt={alt} fill preload placeholder="blur" sizes="100vw" className="kenburns object-cover" style={{ objectPosition: position }} />
+        <Image src={image} alt={alt} fill preload placeholder={placeholderFor(image)} sizes="100vw" className="kenburns object-cover" style={{ objectPosition: position }} />
       </div>
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/30 to-black/35" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-black/50 via-black/10 to-transparent" />

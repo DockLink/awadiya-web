@@ -1,5 +1,4 @@
-import { site } from "@/data/site";
-import { classBookingDaysAhead, classStyles, ellaGuide } from "@/data/ella";
+import { getEllaContent } from "@/lib/cms/ella";
 import { getUpcomingRetreats } from "@/lib/retreats";
 import { dayCount, formatDateRange } from "@/lib/format";
 import type { Bookable } from "@/lib/booking";
@@ -50,33 +49,36 @@ export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
   });
 }
 
-/** Ella drop-in classes, one card per style. Price from data/site.ts. */
-export function getClassBookables(): Bookable[] {
-  const ella = site.locations.ella;
-  return classStyles.map((s) => ({
-    id: `class:${s.id}`,
-    kind: "class",
-    title: s.name === "Sound journeys" ? "Sound journey" : `${s.name} yoga`,
-    when: `Every day · ${ella.hours.replace("Open daily, ", "")}`,
-    group: "Ella classes",
-    guide: ellaGuide,
-    summary: s.text,
-    meta: `Drop-in · All levels · ${ella.street}, ${ella.locality}`,
-    images: [
-      { src: s.img, alt: s.alt },
-      { src: shalaView, alt: "The thatched shala opening onto green hills" },
-      { src: shalaMats, alt: "Mats laid out in the open-air shala" },
-    ],
-    price: site.prices.ellaDropInLkr,
-    currency: "LKR",
-    unit: "per class",
-    priceNote: "mats and props included",
-    status: "open",
-    maxGuests: 10,
-    dates: { mode: "pick", daysAhead: classBookingDaysAhead },
-  }));
+/** Ella drop-in classes, one card per bookable style. Content from the CMS (lib/cms/ella.ts). */
+export async function getClassBookables(): Promise<Bookable[]> {
+  const { styles, settings, closures } = await getEllaContent();
+  const closed = closures.map((c) => c.date);
+  return styles
+    .filter((s) => s.bookable)
+    .map((s) => ({
+      id: `class:${s.slug}`,
+      kind: "class",
+      title: /^sound/i.test(s.name) ? "Sound journey" : /yoga$/i.test(s.name) ? s.name : `${s.name} yoga`,
+      when: `Every day · ${settings.openHours}`,
+      group: "Ella classes",
+      guide: settings.guideText,
+      summary: s.description,
+      meta: `Drop-in · All levels · ${settings.addressLine}`,
+      images: [
+        ...(s.image ? [{ src: s.image, alt: s.imageAlt || s.name }] : []),
+        { src: shalaView, alt: "The thatched shala opening onto green hills" },
+        { src: shalaMats, alt: "Mats laid out in the open-air shala" },
+      ],
+      price: settings.dropInPriceLkr,
+      currency: "LKR",
+      unit: "per class",
+      priceNote: "mats and props included",
+      status: "open",
+      maxGuests: settings.maxGuests,
+      dates: { mode: "pick", daysAhead: settings.bookingDaysAhead, closed },
+    }));
 }
 
 export async function getAllBookables(): Promise<Bookable[]> {
-  return [...(await getRetreatBookables()), ...getClassBookables()];
+  return [...(await getRetreatBookables()), ...(await getClassBookables())];
 }
