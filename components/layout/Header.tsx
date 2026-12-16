@@ -68,7 +68,7 @@ export function Header() {
           </Link>
 
           <nav aria-label="Main" className="hidden lg:block">
-            <ul className="flex items-center gap-8 text-[0.95rem]">
+            <ul className="flex items-center gap-6 text-[0.95rem] xl:gap-8">
               {site.nav.map((item) => {
                 const active = pathname === item.href;
                 return (

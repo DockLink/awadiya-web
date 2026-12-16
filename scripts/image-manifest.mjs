@@ -134,4 +134,13 @@ export const manifest = [
   { src: "08_People_and_Guests/IMG_7442.JPG", out: "gallery/people-img-7442.jpg", max: 1800 },
   { src: "08_People_and_Guests/IMG_7659.HEIC", out: "gallery/people-img-7659.jpg", max: 1800 },
   { src: "11_Animals/OWY_ANIMALS_IMG_003.heif", out: "gallery/people-owy-animals-003.jpg", max: 1800 },
+  // Donate
+  { src: "08_People_and_Guests/IMG_7659.HEIC", out: "donate/hero.jpg", max: 2800 },
+  { src: "08_People_and_Guests/IMG_7659.HEIC", out: "donate/og-donate.jpg", og: true },
+  { src: "04_Tree_Planting/AWD_TREEPLANTING_IMG_005.HEIC", out: "donate/trees.jpg", max: 1400 },
+  { src: "07_Accomodation/AWD_ACCOMODATION_IMG_018.HEIC", out: "donate/relief-kitchen.jpg", max: 1400 },
+  { src: "10_Food_and_Garden/IMG_2613.HEIC", out: "donate/herb-garden.jpg", max: 1400 },
+  { src: "08_People_and_Guests/AWD_GUESTS_IMG_001.HEIC", out: "donate/dana.jpg", max: 1400 },
+  { src: "04_Tree_Planting/AWD_TREEPLANTING_IMG_006.HEIC", out: "donate/trees-2025.jpg", max: 1400 },
+  { src: "04_Tree_Planting/AWD_TREEPLANTING_IMG_001.HEIC", out: "donate/volunteer.jpg", max: 1400 },
 ];

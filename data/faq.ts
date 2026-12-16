@@ -103,3 +103,30 @@ export const contactFaq: FaqItem[] = [
     a: "Classes run daily at 1 World Yoga in Ella, open 9:00 am – 8:00 pm. Message us on WhatsApp and we'll tell you today's class times.",
   },
 ];
+
+export const donateFaq: FaqItem[] = [
+  {
+    q: "Where does my donation go?",
+    a: "Every campaign shows exactly what the money buys: saplings, rations, seedlings, a shared meal. After each event we post photos and an update, and finished campaigns stay on this page with what was done.",
+  },
+  {
+    q: "How is the “still needed” amount worked out?",
+    a: "It is the campaign goal minus the gifts we have confirmed. A bank transfer counts as soon as we see it in our account, usually within a day.",
+  },
+  {
+    q: "Can I donate from outside Sri Lanka?",
+    a: "Yes. International bank transfers work, and you can message us on WhatsApp to arrange another way. Online card payments are coming soon.",
+  },
+  {
+    q: "Will I get a receipt?",
+    a: "Yes. Once we confirm your gift we send a thank-you message with your reference and the amount.",
+  },
+  {
+    q: "What happens if a campaign raises more than its goal?",
+    a: "Anything over the goal goes to the next campaign of the same kind, for example the next tree planting. We will always say so on the campaign.",
+  },
+  {
+    q: "Can I help without giving money?",
+    a: "Of course. Join a tree planting during a retreat, bring clothes or school supplies for relief campaigns, or share a campaign with friends.",
+  },
+];

@@ -62,11 +62,23 @@ export const site = {
     { label: "Retreats", href: "/retreats" },
     { label: "Our Story", href: "/our-story" },
     { label: "Gallery", href: "/gallery" },
+    { label: "Donate", href: "/donate" },
     { label: "Contact", href: "/contact" },
   ],
 
   prices: {
     ellaDropInLkr: 3500,
     retreatFromUsd: 250,
+  },
+
+  /**
+   * Bank account for donations, shown on /donate. Leave accountNumber empty to
+   * hide the details; donors are then asked to message us for them.
+   */
+  donationBank: {
+    accountName: "",
+    bank: "",
+    branch: "",
+    accountNumber: "",
   },
 } as const;
