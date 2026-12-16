@@ -1,17 +1,15 @@
-import { cacheLife } from "next/cache";
-import { retreats, type Retreat } from "@/data/retreats";
-import { todayInSriLanka } from "@/lib/format";
+import { cacheLife, cacheTag } from "next/cache";
+import type { Retreat } from "@/data/retreats";
+import { getRetreatContent, RETREATS_TAG } from "@/lib/cms/retreats";
 
 /**
- * Upcoming retreats, soonest first. Cached and refreshed every few hours so
- * past dates drop off without a redeploy.
+ * Upcoming retreat dates, soonest first. Edited in the CMS (/admin/retreats).
+ * Cached and refreshed every few hours so past dates drop off without a redeploy.
  */
 export async function getUpcomingRetreats(limit = 3): Promise<Retreat[]> {
   "use cache";
+  cacheTag(RETREATS_TAG);
   cacheLife("hours");
-  const today = todayInSriLanka(new Date());
-  return retreats
-    .filter((r) => r.end >= today)
-    .sort((a, b) => a.start.localeCompare(b.start))
-    .slice(0, limit);
+  const { dates } = await getRetreatContent();
+  return dates.slice(0, limit);
 }

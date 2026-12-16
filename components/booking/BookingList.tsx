@@ -10,7 +10,7 @@ import { waLink } from "@/lib/whatsapp";
 
 /**
  * Booking section: cards with "Choose dates", in the style of a retreat listing.
- * kind="retreat" lists upcoming retreats (data/retreats.ts); kind="class" lists Ella classes.
+ * kind="retreat" lists upcoming retreats; kind="class" lists Ella classes. Both come from the CMS.
  */
 export async function BookingList({
   kind,

@@ -2,8 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS } from "@/lib/cms/ella-types";
+import { RETREAT_SECTION_KEYS } from "@/lib/cms/retreat-types";
 
 /* What the admin forms may write, table by table. Every Server Action input is checked here first. */
+
+/** Pages edited in the CMS so far, and the cache tag each one uses. */
+export const CMS_PAGES = ["ella", "retreats"] as const;
+export type CmsPage = (typeof CMS_PAGES)[number];
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
 const required = (max: number, label = "This") => text(max).min(1, `${label} is required.`);
@@ -69,10 +74,13 @@ export const tableSchemas = {
     published: bool,
   }),
   list_items: z.object({
-    page: z.literal("ella"),
-    list_key: z.enum(["quick_facts", "join_steps"]),
-    title: required(80, "Title"),
-    text: text(300),
+    page: z.enum(CMS_PAGES),
+    list_key: z.enum(["quick_facts", "join_steps", "who_points", "day_rhythm", "rituals", "booking_steps", "journeys"]),
+    label: text(60).default(""),
+    title: required(120, "Title"),
+    text: text(600),
+    image_url: imageUrl.default(""),
+    image_alt: text(200).default(""),
     published: bool,
   }),
   people: z.object({
@@ -87,17 +95,56 @@ export const tableSchemas = {
     published: bool,
   }),
   page_photos: z.object({
-    page: z.literal("ella"),
-    section: z.literal("shala"),
+    page: z.enum(CMS_PAGES),
+    section: z.enum(["shala", "stay", "food", "card"]),
     image_url: imageUrl.refine((v) => v !== "", { message: "Upload a photo." }),
     image_alt: required(200, "Describe the photo"),
     size: z.enum(["", "wide", "tall", "large"]),
     published: bool,
   }),
   faqs: z.object({
-    page: z.literal("ella"),
+    page: z.enum(CMS_PAGES),
     question: required(200, "Question"),
     answer: required(1500, "Answer"),
+    published: bool,
+  }),
+  retreat_programs: z.object({
+    slug: required(40, "A short id").regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes, e.g. jungle-reset."),
+    name: required(80, "Name"),
+    summary: text(400),
+    days: int(1, 60),
+    nights: optionalInt(0, 60),
+    group_size_max: optionalInt(1, 200),
+    price_usd: int(0, 100_000),
+    price_note: text(60),
+    location: text(80),
+    guide: text(120),
+    offer: text(80),
+    max_guests: int(1, 50),
+    published: bool,
+  }),
+  retreat_dates: z
+    .object({
+      program_id: z.uuid("Choose a retreat type."),
+      start_date: date,
+      end_date: date,
+      price_usd: optionalInt(0, 100_000),
+      price_note: text(60),
+      status: z.enum(["open", "few", "full"]),
+      spots_left: optionalInt(0, 200),
+      offer: text(80),
+      guide: text(120),
+      summary: text(400),
+      location: text(80),
+      max_guests: optionalInt(1, 50),
+      published: bool,
+    })
+    .refine((v) => v.end_date >= v.start_date, { message: "The last day must be on or after the first day.", path: ["end_date"] }),
+  retreat_itinerary: z.object({
+    program_id: z.uuid("Choose a retreat type."),
+    day_label: required(30, "Day"),
+    title: required(120, "Title"),
+    text: text(1500),
     published: bool,
   }),
 } as const;
@@ -106,13 +153,22 @@ export type TableName = keyof typeof tableSchemas;
 export const TABLES = Object.keys(tableSchemas) as TableName[];
 
 /** Tables whose rows have a `sort` column (reorderable in the admin). */
-export const SORTABLE: readonly TableName[] = ["class_styles", "class_sessions", "price_items", "list_items", "people", "page_photos", "faqs"];
+export const SORTABLE: readonly TableName[] = ["class_styles", "class_sessions", "price_items", "list_items", "people", "page_photos", "faqs", "retreat_programs", "retreat_itinerary"];
+
+/** Which pages' caches a table feeds. Shared tables refresh every CMS page. */
+export function tagsFor(table: TableName): readonly CmsPage[] {
+  if (table.startsWith("class_") || table === "price_items") return ["ella"];
+  if (table.startsWith("retreat_")) return ["retreats"];
+  return CMS_PAGES;
+}
+
+export const sectionKeys: Record<CmsPage, readonly string[]> = { ella: ELLA_SECTION_KEYS, retreats: RETREAT_SECTION_KEYS };
 
 export const sectionSchema = z.object({
-  key: z.enum(ELLA_SECTION_KEYS),
+  key: text(40),
   eyebrow: text(120),
   title: required(200, "Title"),
-  intro: text(800),
+  intro: text(1500),
   image_url: imageUrl,
   image_alt: text(200),
   image_position: position,
@@ -120,7 +176,7 @@ export const sectionSchema = z.object({
   visible: bool,
 });
 
-export const settingsSchema = z.object({
+export const ellaSettingsSchema = z.object({
   open_hours: required(60, "Opening hours"),
   drop_in_price_lkr: int(0, 1_000_000),
   walk_ins_welcome: z.enum(["yes", "no", "unknown"]).transform((v) => (v === "unknown" ? null : v === "yes")),
@@ -138,3 +194,23 @@ export const settingsSchema = z.object({
   seo_title: text(70),
   seo_description: text(170),
 });
+
+export const retreatSettingsSchema = z.object({
+  included: list(30, 160),
+  not_included: list(20, 160),
+  room_facts: list(20, 160),
+  what_to_bring: list(20, 160),
+  dietary_note: text(300),
+  meeting_point: required(80, "Meeting point"),
+  directions_url: text(500).refine((v) => v === "" || /^https:\/\//.test(v), { message: "Use a full https:// link." }),
+  map_query: required(160, "Map search"),
+  deposit: text(200),
+  payment: text(200),
+  cancellation: text(300),
+  seo_title: text(70),
+  seo_description: text(170),
+});
+
+/** Partial: a form may save only some settings (e.g. just the "included" lists). */
+export const settingsSchemas = { ella: ellaSettingsSchema.partial(), retreats: retreatSettingsSchema.partial() } as const;
+export const settingsTables = { ella: "ella_settings", retreats: "retreat_settings" } as const;

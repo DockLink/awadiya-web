@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import type { ActionResult } from "@/app/admin/ella/actions";
+import type { ActionResult } from "@/app/admin/actions";
 import { FieldInput, type Field, type Values } from "@/components/admin/fields";
 
 /** One form, one Save button: used for page text sections and page settings. */

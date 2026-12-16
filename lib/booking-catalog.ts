@@ -1,30 +1,18 @@
 import { getEllaContent } from "@/lib/cms/ella";
-import { getUpcomingRetreats } from "@/lib/retreats";
+import { getRetreatContent } from "@/lib/cms/retreats";
 import { dayCount, formatDateRange } from "@/lib/format";
 import type { Bookable } from "@/lib/booking";
-import retreatHero from "@/public/images/retreats/hero.jpg";
-import retreatMorning from "@/public/images/retreats/day-morning.jpg";
-import retreatHut from "@/public/images/retreats/stay-hut.jpg";
-import retreatGarden from "@/public/images/retreats/food-garden.jpg";
-import retreatPuja from "@/public/images/retreats/ritual-puja.jpg";
 import shalaView from "@/public/images/ella/shala-view.jpg";
 import shalaMats from "@/public/images/ella/shala-mats.jpg";
-
-const retreatPhotos = [
-  { src: retreatHero, alt: "Guests resting among the roots of a giant tree at Avadiya" },
-  { src: retreatMorning, alt: "A guest practising a handstand in the Avadiya shala, fields beyond" },
-  { src: retreatHut, alt: "A thatched hut raised on wooden posts in the garden" },
-  { src: retreatGarden, alt: "Coconut palms and fruit trees in the retreat garden" },
-  { src: retreatPuja, alt: "A puja altar with flowers, fruit and offerings" },
-];
 
 const monthLabel = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
-/** Upcoming retreats as booking cards. Dates and prices come from data/retreats.ts. */
+/** Upcoming retreats as booking cards. Dates, prices and card photos come from the CMS (lib/cms/retreats.ts). */
 export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
-  const retreats = await getUpcomingRetreats(limit);
-  return retreats.map((r) => {
+  const { dates, cardPhotos } = await getRetreatContent();
+  const images = cardPhotos.map((p) => ({ src: p.src, alt: p.alt }));
+  return dates.slice(0, limit).map((r) => {
     const days = dayCount(r.start, r.end);
     return {
       id: `retreat:${r.id}`,
@@ -35,7 +23,7 @@ export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
       guide: r.guide,
       summary: r.summary ?? "Daily yoga, meditation, river and jungle in our off-grid sanctuary.",
       meta: `${days} days · ${r.location}`,
-      images: retreatPhotos,
+      images: images.length ? images : [{ src: shalaView, alt: "The open-air shala" }],
       price: r.priceUsd,
       currency: "USD",
       unit: "per person",

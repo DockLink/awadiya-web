@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Only the Ella page is editable so far. */
+/** The CMS starts on the first editable page. */
 export default function Page() {
   redirect("/admin/ella");
 }

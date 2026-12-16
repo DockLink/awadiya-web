@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { saveSection, saveSettings } from "@/app/admin/ella/actions";
+import { saveSettings } from "@/app/admin/actions";
 import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS, type EllaSectionKey } from "@/lib/cms/ella-types";
 import { formatLkr } from "@/lib/format";
 import { RecordList, type Row } from "@/components/admin/RecordList";
 import { SingleForm } from "@/components/admin/SingleForm";
+import { SectionsEditor, type SectionInfo } from "@/components/admin/SectionsEditor";
 import type { Field, Values } from "@/components/admin/fields";
 
 export type EllaAdminData = {
@@ -320,7 +321,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
     <Panel title="Details & booking" intro="Opening hours, price, address and booking options for the Ella shala.">
       <SingleForm
         initial={initial}
-        save={saveSettings}
+        save={(v) => saveSettings("ella", v)}
         fields={[
           { name: "open_hours", label: "Opening hours", type: "text", placeholder: "9:00 am – 8:00 pm" },
           { name: "drop_in_price_lkr", label: "Drop-in price (LKR)", type: "number", min: 0, help: "Used on the booking cards, hero and quick facts." },
@@ -345,8 +346,8 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
 }
 
 /* ---------- Page text (page_sections) ---------- */
-const SECTION_INFO: Record<EllaSectionKey, { label: string; image?: boolean; message?: string; hint?: string }> = {
-  hero: { label: "Top of the page", image: true, message: "WhatsApp message for “Message us”" },
+const SECTION_INFO: Record<EllaSectionKey, SectionInfo> = {
+  hero: { label: "Top of the page", image: true, message: "WhatsApp message for “Message us”", alwaysShown: true },
   reviews: { label: "Reviews heading" },
   book: { label: "Book a class" },
   schedule: { label: "Weekly timetable", hint: "Only shown when the timetable has classes." },
@@ -359,59 +360,13 @@ const SECTION_INFO: Record<EllaSectionKey, { label: string; image?: boolean; mes
   find: { label: "Find us", image: true, hint: "The photo shows before the map is opened." },
   faq: { label: "FAQ" },
   crosssell: { label: "Retreat banner", image: true, message: "Link text" },
-  band: { label: "Closing band", message: "WhatsApp message" },
+  band: { label: "Closing band", message: "WhatsApp message", alwaysShown: true },
 };
 
 function SectionsPanel({ sections }: { sections: Values[] }) {
   return (
     <Panel title="Page text" intro="Headings, intros and photos for each part of the page, top to bottom. Untick “Show this section” to hide a section.">
-      <div className="space-y-5">
-        {ELLA_SECTION_KEYS.map((key) => {
-          const info = SECTION_INFO[key];
-          const row = sections.find((s) => s.key === key) ?? {};
-          const fields: Field[] = [
-            { name: "eyebrow", label: "Small label above", type: "text" },
-            { name: "title", label: "Heading", type: "text" },
-            { name: "intro", label: "Intro", type: "textarea", rows: 2 },
-            ...(info.image
-              ? ([
-                  { name: "image_url", label: "Photo", type: "image", folder: "ella/sections" },
-                  { name: "image_alt", label: "Photo description", type: "text" },
-                  { name: "image_position", label: "Photo focus", type: "text", help: "Where to keep in view when cropped, e.g. 50% 40% (left→right, top→bottom)." },
-                ] as Field[])
-              : []),
-            ...(info.message ? ([{ name: "message", label: info.message, type: "text", wide: true }] as Field[]) : []),
-            ...(key === "hero" || key === "band" ? [] : ([{ name: "visible", label: "Show this section", type: "checkbox" }] as Field[])),
-          ];
-          const initial: Values = {
-            eyebrow: row.eyebrow ?? "",
-            title: row.title ?? "",
-            intro: row.intro ?? "",
-            image_url: row.image_url ?? "",
-            image_alt: row.image_alt ?? "",
-            image_position: row.image_position ?? "",
-            message: row.message ?? "",
-            visible: row.visible ?? true,
-          };
-          return (
-            <details key={key} className="group rounded-2xl bg-white ring-1 ring-forest/10 open:ring-forest/25">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-medium text-forest [&::-webkit-details-marker]:hidden">
-                <span>
-                  {info.label}
-                  {initial.visible === false && <span className="ml-2 rounded-full bg-stone px-2 py-0.5 text-xs font-normal text-muted">Hidden</span>}
-                  <span className="block text-sm font-normal text-muted">{String(initial.title)}</span>
-                </span>
-                <span aria-hidden className="text-clay transition-transform group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <div className="border-t border-forest/10">
-                <SingleForm description={info.hint} initial={initial} extra={{ key }} save={saveSection} fields={fields} />
-              </div>
-            </details>
-          );
-        })}
-      </div>
+      <SectionsEditor page="ella" keys={ELLA_SECTION_KEYS} info={SECTION_INFO} sections={sections} />
     </Panel>
   );
 }

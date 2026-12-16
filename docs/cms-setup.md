@@ -1,13 +1,24 @@
-# CMS setup: Ella Classes page
+# CMS setup
 
-The Ella Classes page (`/ella-yoga-classes`) is now edited at **`/admin/ella`**, with content stored in Supabase.
-Until Supabase is connected, the page keeps showing the content from `data/*.ts`, so nothing breaks.
+Editable so far, with content stored in Supabase:
+
+| Page | Edit at |
+|---|---|
+| Ella Classes (`/ella-yoga-classes`) | **`/admin/ella`** |
+| Retreats (`/retreats`), plus the retreat dates shown on Home, Ella, Contact and `/book` | **`/admin/retreats`** |
+
+Until Supabase is connected, the pages keep showing the content from `data/*.ts`, so nothing breaks.
 
 ## 1. Create the Supabase project (once)
 
 1. Create a project at https://supabase.com (region: Singapore or Mumbai is closest to Sri Lanka).
-2. **SQL Editor → New query**: paste and run `supabase/migrations/0001_ella_cms.sql`.
-3. Run `supabase/seed/ella.sql` the same way. This copies today's Ella content in. You can run it again to reset the Ella page to the original content.
+2. **SQL Editor → New query**: paste and run these, in order:
+   1. `supabase/migrations/0001_ella_cms.sql`
+   2. `supabase/migrations/0002_retreats_cms.sql`
+   3. `supabase/seed/ella.sql`
+   4. `supabase/seed/retreats.sql`
+
+   The seed files copy today's content in. Running a seed file again resets that page to the original content (and deletes edits made in the CMS).
 4. **Project Settings → API**: copy the Project URL and the anon / publishable key into `.env.local` (see `.env.example`):
 
    ```
@@ -48,7 +59,25 @@ To turn off public sign-ups: **Authentication → Sign In / Providers → Email 
 | Details & booking | Opening hours, drop-in price, walk-ins, payment methods, what to bring, facilities, address, map, directions, booking days ahead, most guests, Google title/description |
 | Page text | Every heading, intro, photo and WhatsApp message on the page; show/hide each section |
 
-Saving makes the change live straight away (`updateTag("ella")`). Past special classes and closures drop off on their own (the page refreshes hourly).
+## 3b. What can be edited at /admin/retreats
+
+| Tab | Edits |
+|---|---|
+| Dates | Add / edit / remove dates: retreat type, first and last day, open / few spots / full, spots left (0 = full), price, price note, offer, guide, location, card text, most guests. Empty fields use the retreat type's values |
+| Retreat types | E.g. Awakening Retreat: name, summary, days, nights, price, offer, largest group, guide. Hiding a type hides its dates |
+| Day by day | Day-by-day plan per retreat type (section hidden while empty) |
+| Included | Included and not-included lists (`{price}` in the intro shows the lowest upcoming price) |
+| Who it's for | The points, photo and closing line |
+| A day at the retreat | Timeline moments: time of day, title, text, photo |
+| Rooms & food | Room facts, room photos (tile sizes), dietary note, food photos |
+| Rituals | Cards with photos |
+| Getting there | Meeting point, map, directions link, what to bring, journeys (from / how long / how) |
+| Booking & terms | Deposit, payment and cancellation terms (shown under the dates), booking-card photos, "How to book" steps |
+| Ravana Falls | Teaser banner: label (e.g. Coming January 2027), text, on/off |
+| FAQ | Questions and answers |
+| Page text & Google | Every heading, intro, photo and WhatsApp message; show/hide each section; Google title and description |
+
+Saving makes the change live straight away: each save expires the page's cache tag (`updateTag("ella")` or `updateTag("retreats")`). Past special classes and closures drop off on their own (the page refreshes hourly).
 
 Photos are uploaded to the Supabase Storage bucket `media` (JPG, PNG, WebP up to 10 MB). iPhone HEIC photos need exporting as JPG first.
 
@@ -81,14 +110,14 @@ Right now `open-next.config.ts` uses `staticAssetsIncrementalCache`: pages are f
 
 | File | What it does |
 |---|---|
-| `supabase/migrations/0001_ella_cms.sql` | Tables, Row Level Security, photo bucket |
-| `supabase/seed/ella.sql` | Today's Ella content |
-| `lib/cms/ella.ts` | Reads the page content (cached, tag `ella`); falls back to `data/*.ts` |
-| `lib/cms/ella-fallback.ts` | The fallback content |
-| `lib/cms/ella-types.ts` | Content types |
-| `lib/admin/ella-schemas.ts` | What each admin form may save (validation) |
-| `app/admin/ella/actions.ts` | Save / delete / show-hide / reorder (Server Actions, admin only) |
-| `app/admin/ella/page.tsx`, `components/admin/*` | The admin screens |
+| `supabase/migrations/0001_ella_cms.sql`, `0002_retreats_cms.sql` | Tables, Row Level Security, photo bucket |
+| `supabase/seed/ella.sql`, `retreats.sql` | Today's content |
+| `lib/cms/ella.ts`, `lib/cms/retreats.ts` | Read each page's content (cached, tags `ella` / `retreats`); fall back to `data/*.ts` |
+| `lib/cms/*-fallback.ts`, `lib/cms/*-types.ts` | Fallback content and content types |
+| `lib/retreats.ts` | `getUpcomingRetreats()` for Home, Ella, Contact and booking, now from the CMS |
+| `lib/admin/schemas.ts` | What each admin form may save (validation) |
+| `app/admin/actions.ts` | Save / delete / show-hide / reorder / page text / settings for every page (Server Actions, admin only) |
+| `app/admin/*/page.tsx`, `components/admin/*` | The admin screens |
 | `app/admin/login/*`, `lib/admin/auth.ts`, `proxy.ts` | Sign in and admin-only access |
 
-Other pages still read `data/*.ts`. Note `site.prices.ellaDropInLkr` (in `data/site.ts`) is still used on the home page; the Ella page and booking cards use the price set in the CMS.
+Other pages still read `data/*.ts`. `site.prices` in `data/site.ts` is still used on the home page cards; the Ella and Retreats pages and the booking cards use the prices set in the CMS.

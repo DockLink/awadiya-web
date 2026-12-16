@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import hero from "@/public/images/retreats/hero.jpg";
-import { retreatFaq } from "@/data/faq";
-import { nights } from "@/data/retreat";
-import { getUpcomingRetreats } from "@/lib/retreats";
-import { formatDateRange, formatUsd } from "@/lib/format";
+import { dayCount, formatDateRange, formatUsd } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import { fromPriceUsd, getRetreatContent } from "@/lib/cms/retreats";
+import type { RetreatContent } from "@/lib/cms/retreat-types";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, WhatsAppIcon } from "@/components/ui/Icons";
 import { PageHero } from "@/components/shared/PageHero";
@@ -14,38 +12,46 @@ import { FaqList } from "@/components/shared/FaqList";
 import { GoogleReviews } from "@/components/shared/GoogleReviews";
 import { BookingList } from "@/components/booking/BookingList";
 import { BookingBand } from "@/components/BookingBand";
-import { askMessage, Food, GettingThere, Included, Itinerary, RavanaFalls, RetreatDay, Rituals, WhereYouStay, WhoItsFor } from "@/components/retreats/Sections";
+import {
+  askMessage,
+  Booking,
+  BookingTerms,
+  Food,
+  GettingThere,
+  Included,
+  Itinerary,
+  RavanaFalls,
+  RetreatDay,
+  Rituals,
+  WhereYouStay,
+  WhoItsFor,
+} from "@/components/retreats/Sections";
+import heroFallback from "@/public/images/retreats/hero.jpg";
 
-export const metadata: Metadata = {
-  title: { absolute: "4-Day Off-Grid Yoga Retreat in Sri Lanka | Avadiya, Maligawila" },
-  description:
-    "Unplugged 4-day jungle retreat: daily yoga, pranayama, meditation, river time, jungle walks and Ayurvedic gardens. USD 250 all inclusive. Small groups.",
-  alternates: { canonical: "/retreats" },
-  openGraph: {
-    title: "4-Day Off-Grid Yoga Retreat in Sri Lanka | Avadiya",
-    images: [{ url: "/images/retreats/og-retreats.jpg", width: 1200, height: 630, alt: "Guests resting among the roots of a giant tree at Avadiya" }],
-  },
-};
+/** Page content is edited in /admin/retreats and stored in Supabase (see lib/cms/retreats.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { settings } = await getRetreatContent();
+  return {
+    title: { absolute: settings.seoTitle },
+    description: settings.seoDescription,
+    alternates: { canonical: "/retreats" },
+    openGraph: {
+      title: settings.seoTitle,
+      images: [{ url: "/images/retreats/og-retreats.jpg", width: 1200, height: 630, alt: "Guests resting among the roots of a giant tree at Avadiya" }],
+    },
+  };
+}
 
-const nav = [
-  { id: "dates", label: "Dates" },
-  { id: "included", label: "Included" },
-  { id: "day", label: "A day" },
-  { id: "stay", label: "Stay" },
-  { id: "food", label: "Food" },
-  { id: "getting-there", label: "Getting there" },
-  { id: "faq", label: "FAQ" },
-];
-
-async function NextRetreatCard() {
-  const [next] = await getUpcomingRetreats(1);
+function NextRetreatCard({ content }: { content: RetreatContent }) {
+  const next = content.dates[0];
   if (!next) return null;
+  const days = dayCount(next.start, next.end);
   return (
     <Link href="#dates" className="group hidden w-72 rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-md transition-colors hover:bg-white/15 lg:block">
       <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-white/70">Next retreat</p>
       <p className="mt-2 font-serif text-3xl leading-tight">{formatDateRange(next.start, next.end)}</p>
       <p className="mt-1 text-sm text-white/80">
-        4 days{nights ? ` · ${nights} nights` : ""} · {formatUsd(next.priceUsd)} {next.priceNote}
+        {days} days{next.nights ? ` · ${next.nights} nights` : ""} · {formatUsd(next.priceUsd)} {next.priceNote}
       </p>
       <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#f3e3c8]">
         Reserve your place <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -54,51 +60,61 @@ async function NextRetreatCard() {
   );
 }
 
-export default function Page() {
+export default async function Page() {
+  const content = await getRetreatContent();
+  const { sections: s } = content;
+  const hero = s.hero;
+  const st = content.settings;
+
+  const nav = [
+    { id: "dates", label: "Dates", show: s.dates.visible },
+    { id: "included", label: "Included", show: s.included.visible && st.included.length > 0 },
+    { id: "day", label: "A day", show: s.day.visible && content.dayRhythm.length > 0 },
+    { id: "stay", label: "Stay", show: s.stay.visible },
+    { id: "food", label: "Food", show: s.food.visible },
+    { id: "getting-there", label: "Getting there", show: s.getting.visible },
+    { id: "faq", label: "FAQ", show: s.faq.visible && content.faqs.length > 0 },
+  ].filter((n) => n.show);
+
   return (
     <>
       <PageHero
-        image={hero}
-        alt="Two guests resting among the roots of a giant tree at the Avadiya retreat"
-        eyebrow="Avadiya Spiritual Retreat · Maligawila"
-        title={
-          <>
-            Four days <em className="font-normal italic text-[#f3e3c8]">off the grid</em>
-          </>
-        }
-        intro="Gift yourself the gift of presence. Yoga, meditation, river and jungle in an off-grid sanctuary in Sri Lanka's deep south."
+        image={hero.image?.src ?? heroFallback}
+        alt={hero.image?.alt ?? "Guests resting among the roots of a giant tree at the Avadiya retreat"}
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        intro={hero.intro || undefined}
         actions={
           <>
             <Button href="#dates">See dates</Button>
-            <Button href={waLink(askMessage)} variant="outline-light" className="backdrop-blur-sm">
+            <Button href={waLink(hero.message || askMessage)} variant="outline-light" className="backdrop-blur-sm">
               <WhatsAppIcon /> Ask a question
             </Button>
           </>
         }
-        aside={<NextRetreatCard />}
-        position="50% 55%"
+        aside={<NextRetreatCard content={content} />}
+        position={hero.image?.position || "50% 55%"}
       />
-      <GoogleReviews listing="retreat" title="What our guests say" />
+      {s.reviews.visible && <GoogleReviews listing="retreat" title={s.reviews.title} />}
       <SectionNav items={nav} label="On this page" />
-      <WhoItsFor />
-      <BookingList
-        kind="retreat"
-        id="dates"
-        eyebrow="Dates & prices"
-        title="Choose your dates"
-        intro="All inclusive, small groups. Pick your dates and how many of you are coming. Nothing is paid until we confirm your place."
-        className="bg-stone/60"
-      />
-      <Included />
-      <RetreatDay />
-      <Itinerary />
-      <WhereYouStay />
-      <Food />
-      <Rituals />
-      <GettingThere />
-      <RavanaFalls />
-      <FaqList items={retreatFaq} title="Retreat questions" />
-      <BookingBand title="Ready to unplug?" message="Hi, I'm interested in the Avadiya retreat on " />
+      <WhoItsFor content={content} />
+      {s.dates.visible && (
+        <BookingList kind="retreat" id="dates" eyebrow={s.dates.eyebrow} title={s.dates.title} intro={s.dates.intro || undefined} className="bg-stone/60" />
+      )}
+      <BookingTerms content={content} />
+      <Included content={content} fromUsd={fromPriceUsd(content)} />
+      <RetreatDay content={content} />
+      <Itinerary content={content} />
+      <WhereYouStay content={content} />
+      <Food content={content} />
+      <Rituals content={content} />
+      <GettingThere content={content} />
+      <Booking content={content} />
+      <RavanaFalls content={content} />
+      {s.faq.visible && content.faqs.length > 0 && (
+        <FaqList items={content.faqs} eyebrow={s.faq.eyebrow || undefined} title={s.faq.title} intro={s.faq.intro || undefined} />
+      )}
+      <BookingBand title={s.band.title} message={s.band.message || "Hi, I'm interested in the Avadiya retreat on "} />
     </>
   );
 }

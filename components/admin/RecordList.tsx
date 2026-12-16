@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { deleteRecord, reorderRecords, saveRecord, setPublished, type ActionResult } from "@/app/admin/ella/actions";
-import type { TableName } from "@/lib/admin/ella-schemas";
+import { deleteRecord, reorderRecords, saveRecord, setPublished, type ActionResult } from "@/app/admin/actions";
+import type { TableName } from "@/lib/admin/schemas";
 import { FieldInput, type Field, type Values } from "@/components/admin/fields";
 
 export type Row = Values & { id: string; published?: boolean };

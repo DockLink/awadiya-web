@@ -1,107 +1,131 @@
-import Image, { type StaticImageData } from "next/image";
-import { site } from "@/data/site";
-import {
-  bookingTerms,
-  dietaryNote,
-  groupSizeMax,
-  included,
-  itinerary,
-  journeys,
-  meetingPoint,
-  ravanaFalls,
-  roomFacts,
-  whatToBring,
-} from "@/data/retreat";
+import Image from "next/image";
+import { formatUsd } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import { photoSpan, placeholderFor, type Section } from "@/lib/cms/ella-types";
+import type { RetreatContent } from "@/lib/cms/retreat-types";
 import { Button } from "@/components/ui/Button";
 import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { Check, Leaf, MapPin, Plus, WhatsAppIcon } from "@/components/ui/Icons";
 import { MapFacade } from "@/components/shared/MapFacade";
 import { PhotoGallery, type Photo } from "@/components/shared/PhotoGallery";
 import { Steps } from "@/components/shared/Steps";
-
-import whoTree from "@/public/images/retreats/who-tree.jpg";
-import firstLight from "@/public/images/home/day-first-light.jpg";
-import morning from "@/public/images/retreats/day-morning.jpg";
-import midday from "@/public/images/retreats/day-midday.jpg";
-import afternoon from "@/public/images/home/day-afternoon.jpg";
-import dusk from "@/public/images/retreats/day-dusk.jpg";
-import night from "@/public/images/retreats/day-night.jpg";
-import house from "@/public/images/home/avadiya-retreat.jpg";
-import hut from "@/public/images/retreats/stay-hut.jpg";
-import bed from "@/public/images/retreats/stay-bed.jpg";
-import lounge from "@/public/images/retreats/stay-lounge.jpg";
-import clay from "@/public/images/retreats/stay-clay.jpg";
-import path from "@/public/images/retreats/stay-path.jpg";
-import nook from "@/public/images/retreats/stay-nook.jpg";
 import fields from "@/public/images/retreats/stay-fields.jpg";
-import amma from "@/public/images/home/life-kitchen.jpg";
-import coconut from "@/public/images/retreats/food-coconut.jpg";
-import garden from "@/public/images/retreats/food-garden.jpg";
-import puja from "@/public/images/retreats/ritual-puja.jpg";
-import tree from "@/public/images/retreats/ritual-tree.jpg";
-import blessing from "@/public/images/retreats/ritual-blessing.jpg";
 
-const askMessage = "Hi, I have a question about the Avadiya retreat: ";
+/* All content arrives from lib/cms/retreats.ts (Supabase, or data/*.ts as a fallback). */
+type Props = { content: RetreatContent };
+
+export const askMessage = "Hi, I have a question about the Avadiya retreat: ";
+
+const heading = (s: Section, id: string, align?: "center") => (
+  <SectionHeading id={id} eyebrow={s.eyebrow || undefined} title={s.title} intro={s.intro || undefined} align={align} />
+);
+
+/** Text with blank lines between paragraphs. */
+const paragraphs = (text: string) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 
 /* ---------- Who it's for ---------- */
-export function WhoItsFor() {
-  const points = [
-    { title: "You need a real break from screens", text: "Off the grid and unplugged: four days of digital fasting and mindfulness." },
-    { title: "You want to go deeper", text: "Extended daily yoga, pranayama and meditation, and the philosophy behind them." },
-    { title: "You want to be held by nature", text: "River, jungle and garden, in a sanctuary where only nature sets the pace." },
-  ];
+export function WhoItsFor({ content }: Props) {
+  const s = content.sections.who;
+  if (!s.visible) return null;
   return (
     <section aria-labelledby="who-title" className="py-20 sm:py-24">
-      <Container className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+      <Container className={`grid items-center gap-10 lg:gap-16 ${s.image ? "lg:grid-cols-[1.2fr_1fr]" : ""}`}>
         <div>
-          <SectionHeading id="who-title" eyebrow="Is this for you?" title="Return to your quiet centre" />
-          <ul className="mt-8 space-y-6">
-            {points.map((p) => (
-              <li key={p.title} className="reveal flex gap-4">
-                <span className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-moss/15 text-moss">
-                  <Leaf className="size-4" />
-                </span>
-                <div>
-                  <h3 className="font-sans text-lg font-medium text-forest">{p.title}</h3>
-                  <p className="mt-1 leading-relaxed text-muted">{p.text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 text-muted">
-            Small groups{groupSizeMax ? ` of up to ${groupSizeMax}` : ""}, all inclusive, guided by Christina and the Avadiya team.
-          </p>
+          {heading(s, "who-title")}
+          {content.whoPoints.length > 0 && (
+            <ul className="mt-8 space-y-6">
+              {content.whoPoints.map((p) => (
+                <li key={p.id} className="reveal flex gap-4">
+                  <span className="mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-moss/15 text-moss">
+                    <Leaf className="size-4" />
+                  </span>
+                  <div>
+                    <h3 className="font-sans text-lg font-medium text-forest">{p.title}</h3>
+                    {p.text && <p className="mt-1 leading-relaxed text-muted">{p.text}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {s.message && <p className="mt-8 text-muted">{s.message}</p>}
         </div>
-        <div className="reveal relative aspect-[4/5] overflow-hidden rounded-2xl">
-          <Image src={whoTree} alt="A guest bowing at the foot of a giant tree in the retreat grounds" fill placeholder="blur" sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
-        </div>
+        {s.image && (
+          <div className="reveal relative aspect-[4/5] overflow-hidden rounded-2xl">
+            <Image src={s.image.src} alt={s.image.alt} fill placeholder={placeholderFor(s.image.src)} sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" style={{ objectPosition: s.image.position || undefined }} />
+          </div>
+        )}
+      </Container>
+    </section>
+  );
+}
+
+/* ---------- Booking terms (under the dates) ---------- */
+export function BookingTerms({ content }: Props) {
+  const s = content.sections.terms;
+  const { deposit, payment, cancellation } = content.settings;
+  const terms = [
+    { label: "Deposit", value: deposit },
+    { label: "Payment", value: payment },
+    { label: "Cancellation", value: cancellation },
+  ].filter((t) => t.value);
+  if (!s.visible || terms.length === 0) return null;
+  return (
+    <section aria-labelledby="terms-title" className="bg-stone/60 pb-20 sm:pb-24">
+      <Container>
+        <h2 id="terms-title" className="font-sans text-sm font-semibold uppercase tracking-[0.16em] text-forest">
+          {s.title}
+        </h2>
+        {s.intro && <p className="mt-2 max-w-2xl text-muted">{s.intro}</p>}
+        <dl className="mt-5 grid gap-4 sm:grid-cols-3">
+          {terms.map((t) => (
+            <div key={t.label} className="rounded-2xl bg-white p-6 ring-1 ring-forest/5">
+              <dt className="text-sm font-semibold uppercase tracking-[0.16em] text-moss">{t.label}</dt>
+              <dd className="mt-2 text-muted">{t.value}</dd>
+            </div>
+          ))}
+        </dl>
       </Container>
     </section>
   );
 }
 
 /* ---------- What's included ---------- */
-export function Included() {
+export function Included({ content, fromUsd }: Props & { fromUsd: number | null }) {
+  const s = content.sections.included;
+  const { included, notIncluded } = content.settings;
+  if (!s.visible || (included.length === 0 && notIncluded.length === 0)) return null;
+  const intro = s.intro.includes("{price}") ? (fromUsd !== null ? s.intro.replace("{price}", formatUsd(fromUsd)) : "") : s.intro;
   return (
     <section id="included" aria-labelledby="included-title" className="scroll-mt-32 bg-forest py-20 text-sand sm:py-24">
       <Container>
         <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
           <div>
-            <Eyebrow className="text-sand/70">What&rsquo;s included</Eyebrow>
+            {s.eyebrow && <Eyebrow className="text-sand/70">{s.eyebrow}</Eyebrow>}
             <h2 id="included-title" className="mt-3 text-4xl leading-[1.08] text-sand sm:text-5xl">
-              Everything, from the first breath to the last meal
+              {s.title}
             </h2>
-            <p className="mt-4 text-lg text-sand/75">USD {site.prices.retreatFromUsd}, all inclusive, for your whole stay.</p>
+            {intro && <p className="mt-4 text-lg text-sand/75">{intro}</p>}
           </div>
-          <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-            {included.map((item) => (
-              <li key={item} className="flex gap-3 border-b border-sand/10 pb-4">
-                <Check className="mt-0.5 size-5 shrink-0 text-[#cdd9a8]" />
-                <span className="text-sand/90">{item}</span>
-              </li>
-            ))}
-          </ul>
+          <div>
+            <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              {included.map((item) => (
+                <li key={item} className="flex gap-3 border-b border-sand/10 pb-4">
+                  <Check className="mt-0.5 size-5 shrink-0 text-[#cdd9a8]" />
+                  <span className="text-sand/90">{item}</span>
+                </li>
+              ))}
+            </ul>
+            {notIncluded.length > 0 && (
+              <div className="mt-8">
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sand/70">Not included</p>
+                <ul className="mt-3 space-y-2 text-sand/75">
+                  {notIncluded.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
       </Container>
     </section>
@@ -109,30 +133,24 @@ export function Included() {
 }
 
 /* ---------- A day at the retreat (timeline) ---------- */
-const rhythm: { time: string; title: string; text: string; img: StaticImageData; alt: string }[] = [
-  { time: "First light", title: "Breath and stillness", text: "Pranayama and meditation as the jungle wakes around you.", img: firstLight, alt: "Meditating on the rocks beside a jungle waterfall" },
-  { time: "Morning", title: "Extended practice", text: "A long, unhurried yoga practice in the open-air shala.", img: morning, alt: "A guest practising a handstand in the Avadiya shala, fields beyond" },
-  { time: "Midday", title: "Nourish", text: "Vegetarian food and herbal drinks, shared together in the garden.", img: midday, alt: "Guests and the Avadiya team holding plates of food in the garden" },
-  { time: "Afternoon", title: "River and jungle", text: "Cool off at the river, walk barefoot through the jungle, meet the medicinal plants of the Ayurvedic garden. Or simply relax and just be.", img: afternoon, alt: "A guest at the river beside the retreat" },
-  { time: "Dusk", title: "Ritual and reflection", text: "Yoga philosophy, ritual and firelight as the day fades.", img: dusk, alt: "A fire ritual at the retreat after dark" },
-  { time: "Night", title: "Unplugged", text: "No Wi-Fi, no screens. Just the stars and the sounds of the jungle.", img: night, alt: "Stars over the treetops at night" },
-];
-
-export function RetreatDay() {
+export function RetreatDay({ content }: Props) {
+  const s = content.sections.day;
+  const rhythm = content.dayRhythm;
+  if (!s.visible || rhythm.length === 0) return null;
   return (
     <section id="day" aria-labelledby="day-title" className="scroll-mt-32 py-20 sm:py-28">
       <Container>
-        <SectionHeading id="day-title" eyebrow="A day at the retreat" title="Follow the light, not the clock" intro="Every day has its own rhythm. Exact timings are shared with you when you book." align="center" />
+        {heading(s, "day-title", "center")}
         <ol className="relative mx-auto mt-14 max-w-5xl">
           <span aria-hidden className="absolute bottom-0 left-4 top-0 w-px bg-forest/15 md:left-1/2" />
           {rhythm.map((r, i) => (
-            <li key={r.time} className="reveal relative grid gap-5 pb-14 pl-12 last:pb-0 md:grid-cols-2 md:gap-14 md:pl-0">
+            <li key={r.id} className="reveal relative grid gap-5 pb-14 pl-12 last:pb-0 md:grid-cols-2 md:gap-14 md:pl-0">
               <span aria-hidden className="absolute left-4 top-2 size-3 -translate-x-1/2 rounded-full bg-clay ring-4 ring-sand md:left-1/2" />
-              <div className={`relative aspect-[4/3] overflow-hidden rounded-2xl ${i % 2 ? "md:order-2" : ""}`}>
-                <Image src={r.img} alt={r.alt} fill placeholder="blur" sizes="(min-width: 768px) 40vw, 90vw" className="object-cover" />
+              <div className={`relative aspect-[4/3] overflow-hidden rounded-2xl bg-stone ${i % 2 ? "md:order-2" : ""}`}>
+                {r.image && <Image src={r.image} alt={r.imageAlt} fill placeholder={placeholderFor(r.image)} sizes="(min-width: 768px) 40vw, 90vw" className="object-cover" />}
               </div>
               <div className={`self-center ${i % 2 ? "md:text-right" : ""}`}>
-                <p className="text-xs font-medium uppercase tracking-[0.22em] text-clay">{r.time}</p>
+                {r.label && <p className="text-xs font-medium uppercase tracking-[0.22em] text-clay">{r.label}</p>}
                 <h3 className="mt-2 text-3xl">{r.title}</h3>
                 <p className={`mt-2 max-w-sm leading-relaxed text-muted ${i % 2 ? "md:ml-auto" : ""}`}>{r.text}</p>
               </div>
@@ -144,25 +162,36 @@ export function RetreatDay() {
   );
 }
 
-/* ---------- The 4 days (only when an itinerary is provided) ---------- */
-export function Itinerary() {
-  if (itinerary.length === 0) return null;
+/* ---------- Day by day (only when an itinerary is entered) ---------- */
+export function Itinerary({ content }: Props) {
+  const s = content.sections.itinerary;
+  if (!s.visible || content.itinerary.length === 0) return null;
+  const groups = content.programs
+    .map((p) => ({ program: p, days: content.itinerary.filter((d) => d.programId === p.id) }))
+    .filter((g) => g.days.length > 0);
   return (
     <section aria-labelledby="itinerary-title" className="bg-stone/60 py-20 sm:py-24">
       <Container className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
-        <SectionHeading id="itinerary-title" eyebrow="The four days" title="Your retreat, day by day" />
-        <div className="divide-y divide-forest/15 border-y border-forest/15">
-          {itinerary.map((d, i) => (
-            <details key={d.day} className="group" open={i === 0}>
-              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 [&::-webkit-details-marker]:hidden">
-                <span>
-                  <span className="text-sm font-medium uppercase tracking-[0.16em] text-clay">{d.day}</span>
-                  <span className="ml-3 text-lg font-medium text-forest">{d.title}</span>
-                </span>
-                <Plus className="size-5 shrink-0 text-clay transition-transform duration-300 group-open:rotate-45" />
-              </summary>
-              <p className="-mt-1 pb-6 pr-10 leading-relaxed text-muted">{d.text}</p>
-            </details>
+        {heading(s, "itinerary-title")}
+        <div className="space-y-10">
+          {groups.map((g) => (
+            <div key={g.program.id}>
+              {groups.length > 1 && <h3 className="mb-3 text-2xl">{g.program.name}</h3>}
+              <div className="divide-y divide-forest/15 border-y border-forest/15">
+                {g.days.map((d, i) => (
+                  <details key={d.id} className="group" open={i === 0}>
+                    <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 [&::-webkit-details-marker]:hidden">
+                      <span>
+                        <span className="text-sm font-medium uppercase tracking-[0.16em] text-clay">{d.day}</span>
+                        <span className="ml-3 text-lg font-medium text-forest">{d.title}</span>
+                      </span>
+                      <Plus className="size-5 shrink-0 text-clay transition-transform duration-300 group-open:rotate-45" />
+                    </summary>
+                    {d.text && <p className="-mt-1 whitespace-pre-line pb-6 pr-10 leading-relaxed text-muted">{d.text}</p>}
+                  </details>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </Container>
@@ -171,28 +200,16 @@ export function Itinerary() {
 }
 
 /* ---------- Where you stay ---------- */
-const stayPhotos: Photo[] = [
-  { src: house, alt: "The clay-and-tile retreat house among old trees and open fields", span: "col-span-2 row-span-2" },
-  { src: hut, alt: "A thatched hut raised on wooden posts in the garden", span: "row-span-2" },
-  { src: bed, alt: "A simple bed with a mosquito net inside a wooden hut", span: "row-span-2" },
-  { src: lounge, alt: "A clay lounge with cushions, open to the garden", span: "col-span-2" },
-  { src: clay, alt: "Handmade clay walls with round windows and woven baskets", span: "col-span-2" },
-  { src: path, alt: "A stone path leading to the open-sided shala", span: "row-span-2" },
-  { src: nook, alt: "A quiet clay seating nook looking out to the trees", span: "row-span-2" },
-  { src: fields, alt: "Open green fields and trees around the retreat", span: "col-span-2 row-span-2" },
-];
-
-export function WhereYouStay() {
+export function WhereYouStay({ content }: Props) {
+  const s = content.sections.stay;
+  if (!s.visible) return null;
+  const { roomFacts } = content.settings;
+  const photos: Photo[] = content.stayPhotos.map((p) => ({ src: p.src, alt: p.alt, span: photoSpan[p.size] }));
   return (
     <section id="stay" aria-labelledby="stay-title" className="scroll-mt-32 bg-stone/60 py-20 sm:py-28">
       <Container>
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-end">
-          <SectionHeading
-            id="stay-title"
-            eyebrow="Where you stay"
-            title="Clay, wood and thatch, among old trees"
-            intro="Simple, natural shelters built by hand in an off-grid sanctuary. No Wi-Fi, by design. Tap a photo to look around."
-          />
+          {heading(s, "stay-title")}
           {roomFacts.length > 0 && (
             <ul className="grid gap-3 sm:grid-cols-2">
               {roomFacts.map((f) => (
@@ -203,63 +220,66 @@ export function WhereYouStay() {
             </ul>
           )}
         </div>
-        <div className="mt-12">
-          <PhotoGallery photos={stayPhotos} layout="bento" />
-        </div>
+        {photos.length > 0 && (
+          <div className="mt-12">
+            <PhotoGallery photos={photos} layout="bento" />
+          </div>
+        )}
       </Container>
     </section>
   );
 }
 
 /* ---------- Food ---------- */
-export function Food() {
+export function Food({ content }: Props) {
+  const s = content.sections.food;
+  if (!s.visible) return null;
+  const [main, ...rest] = content.foodPhotos;
   return (
     <section id="food" aria-labelledby="food-title" className="scroll-mt-32 py-20 sm:py-28">
-      <Container className="grid items-center gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      <Container className={`grid items-center gap-12 lg:gap-16 ${main ? "lg:grid-cols-[1fr_1.1fr]" : ""}`}>
         <div>
-          <SectionHeading id="food-title" eyebrow="Food" title="Our food doesn’t come from a supermarket" />
+          <SectionHeading id="food-title" eyebrow={s.eyebrow || undefined} title={s.title} />
           <div className="mt-6 space-y-4 text-lg leading-relaxed text-muted">
-            <p>Vegetarian meals, herbal food and drinks, with herbs and plants from our organic and Ayurvedic gardens.</p>
-            <p>
-              Amma prepares everything in the authentic, traditional Sri Lankan way, using ancient tools that have fed
-              Sri Lankans for centuries. Come and taste it for yourself.
-            </p>
-            {dietaryNote && <p className="text-base">{dietaryNote}</p>}
+            {paragraphs(s.intro).map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+            {content.settings.dietaryNote && <p className="text-base">{content.settings.dietaryNote}</p>}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <div className="reveal relative row-span-2 aspect-[3/4] overflow-hidden rounded-2xl">
-            <Image src={amma} alt="Amma preparing coconut the traditional Sri Lankan way" fill placeholder="blur" sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+        {main && (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className={`reveal relative overflow-hidden rounded-2xl ${rest.length ? "row-span-2 aspect-[3/4]" : "col-span-2 aspect-[4/3]"}`}>
+              <Image src={main.src} alt={main.alt} fill placeholder={placeholderFor(main.src)} sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+            </div>
+            {rest.slice(0, 2).map((p) => (
+              <div key={typeof p.src === "string" ? p.src : p.src.src} className="reveal relative aspect-square overflow-hidden rounded-2xl">
+                <Image src={p.src} alt={p.alt} fill placeholder={placeholderFor(p.src)} sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+              </div>
+            ))}
           </div>
-          <div className="reveal relative aspect-square overflow-hidden rounded-2xl">
-            <Image src={coconut} alt="Freshly grated coconut in a clay bowl" fill placeholder="blur" sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
-          </div>
-          <div className="reveal relative aspect-square overflow-hidden rounded-2xl">
-            <Image src={garden} alt="Coconut palms and fruit trees in the retreat garden" fill placeholder="blur" sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
-          </div>
-        </div>
+        )}
       </Container>
     </section>
   );
 }
 
 /* ---------- Rituals & community ---------- */
-export function Rituals() {
-  const cards = [
-    { title: "Puja ceremonies", text: "Take part in traditional ceremonies of flowers, fire and offering.", img: puja, alt: "A puja altar with flowers, fruit and offerings" },
-    { title: "Karma yoga", text: "Give back by planting trees and supporting local causes.", img: tree, alt: "Two guests planting a young tree together" },
-    { title: "Local traditions", text: "Share in Sri Lankan blessings and the warmth of the people who look after Avadiya.", img: blessing, alt: "An elder tying a blessing thread on a guest's wrist" },
-  ];
+export function Rituals({ content }: Props) {
+  const s = content.sections.rituals;
+  if (!s.visible || content.rituals.length === 0) return null;
   return (
     <section aria-labelledby="rituals-title" className="bg-stone/60 py-20 sm:py-24">
       <Container>
-        <SectionHeading id="rituals-title" eyebrow="Rituals & community" title="More than a retreat" intro="Avadiya, meaning “awakening”, is a nature-based wellbeing initiative in the historic Maligawila region, with karma yoga projects that give back." />
+        {heading(s, "rituals-title")}
         <ul className="mt-12 grid gap-6 md:grid-cols-3">
-          {cards.map((c) => (
-            <li key={c.title} className="reveal overflow-hidden rounded-2xl bg-white ring-1 ring-forest/5">
-              <div className="relative aspect-[4/3]">
-                <Image src={c.img} alt={c.alt} fill placeholder="blur" sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
-              </div>
+          {content.rituals.map((c) => (
+            <li key={c.id} className="reveal overflow-hidden rounded-2xl bg-white ring-1 ring-forest/5">
+              {c.image && (
+                <div className="relative aspect-[4/3]">
+                  <Image src={c.image} alt={c.imageAlt} fill placeholder={placeholderFor(c.image)} sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
+                </div>
+              )}
               <div className="p-6">
                 <h3 className="text-2xl">{c.title}</h3>
                 <p className="mt-2 leading-relaxed text-muted">{c.text}</p>
@@ -273,114 +293,100 @@ export function Rituals() {
 }
 
 /* ---------- Getting there + what to bring ---------- */
-export function GettingThere() {
+export function GettingThere({ content }: Props) {
+  const s = content.sections.getting;
+  if (!s.visible) return null;
+  const st = content.settings;
   return (
     <section id="getting-there" aria-labelledby="getting-title" className="scroll-mt-32 py-20 sm:py-28">
       <Container className="grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
         <div>
-          <SectionHeading id="getting-title" eyebrow="Getting there" title="We’ll meet you at Maligawila temple" />
-          <p className="mt-5 text-lg leading-relaxed text-muted">
-            Transport from {meetingPoint} to the retreat is included. Tell us where you&rsquo;re travelling from (Ella,
-            Colombo or the airport) and we&rsquo;ll help you plan the journey.
-          </p>
-          {journeys.length > 0 && (
+          <SectionHeading id="getting-title" eyebrow={s.eyebrow || undefined} title={s.title} />
+          {s.intro && <p className="mt-5 text-lg leading-relaxed text-muted">{s.intro}</p>}
+          {content.journeys.length > 0 && (
             <ul className="mt-6 divide-y divide-forest/10 rounded-2xl bg-white ring-1 ring-forest/5">
-              {journeys.map((j) => (
-                <li key={j.from} className="flex flex-wrap items-baseline justify-between gap-2 p-5">
-                  <span className="font-medium text-forest">From {j.from}</span>
-                  <span className="text-muted">
-                    {j.time} · {j.how}
-                  </span>
+              {content.journeys.map((j) => (
+                <li key={j.id} className="flex flex-wrap items-baseline justify-between gap-2 p-5">
+                  <span className="font-medium text-forest">From {j.title}</span>
+                  <span className="text-muted">{[j.label, j.text].filter(Boolean).join(" · ")}</span>
                 </li>
               ))}
             </ul>
           )}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button href={site.locations.retreat.directions}>
-              <MapPin className="size-5" /> Directions to the temple
+            <Button href={st.directionsUrl}>
+              <MapPin className="size-5" /> Directions to {st.meetingPoint.replace(/^the /i, "")}
             </Button>
-            <Button href={waLink("Hi, I'm planning to join the Avadiya retreat and travelling from ")} variant="outline">
+            <Button href={waLink(s.message || "Hi, I'm planning to join the Avadiya retreat and travelling from ")} variant="outline">
               Help me plan
             </Button>
           </div>
 
-          <div className="mt-12">
-            <h3 className="font-sans text-sm font-semibold uppercase tracking-[0.16em] text-forest">What to bring</h3>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {whatToBring.map((w) => (
-                <li key={w} className="flex gap-2 text-muted">
-                  <Leaf className="mt-1 size-4 shrink-0 text-moss" /> {w}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {st.whatToBring.length > 0 && (
+            <div className="mt-12">
+              <h3 className="font-sans text-sm font-semibold uppercase tracking-[0.16em] text-forest">What to bring</h3>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {st.whatToBring.map((w) => (
+                  <li key={w} className="flex gap-2 text-muted">
+                    <Leaf className="mt-1 size-4 shrink-0 text-moss" /> {w}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         <div className="lg:pt-4">
-          <MapFacade query="Maligawila Buddha Statue, Sri Lanka" title="Map showing Maligawila temple, the meeting point for the Avadiya retreat" image={fields} imageAlt="Open fields around the Avadiya retreat" />
+          <MapFacade
+            query={st.mapQuery}
+            title={`Map showing ${st.meetingPoint}, the meeting point for the Avadiya retreat`}
+            image={s.image?.src ?? fields}
+            imageAlt={s.image?.alt ?? "Open fields around the Avadiya retreat"}
+          />
         </div>
       </Container>
     </section>
   );
 }
 
-/* ---------- Booking ---------- */
-export function Booking() {
-  const terms = [
-    { label: "Deposit", value: bookingTerms.deposit },
-    { label: "Payment", value: bookingTerms.payment },
-    { label: "Cancellation", value: bookingTerms.cancellation },
-  ].filter((t) => t.value);
+/* ---------- How to book (off by default; the booking cards cover it) ---------- */
+export function Booking({ content }: Props) {
+  const s = content.sections.booking;
+  if (!s.visible || content.bookingSteps.length === 0) return null;
+  const offer = content.dates.find((d) => d.offer)?.offer;
   return (
     <section id="booking" aria-labelledby="booking-title" className="scroll-mt-32 bg-stone/60 py-20 sm:py-24">
       <Container>
-        <SectionHeading id="booking-title" eyebrow="How to book" title="Booking is a conversation" intro="No accounts, no checkout. Just a message to a real person." />
+        {heading(s, "booking-title")}
         <div className="mt-10">
-          <Steps
-            steps={[
-              { title: "Message us", text: "Send a WhatsApp with the retreat dates and how many of you are coming." },
-              { title: "We confirm", text: "We check your place, answer your questions and explain how to pay." },
-              { title: "Meet at the temple", text: `We collect you from ${meetingPoint} and the retreat begins.` },
-            ]}
-          />
+          <Steps steps={content.bookingSteps.map((b) => ({ title: b.title, text: b.text }))} />
         </div>
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <Button href={waLink("Hi, I'd like to reserve the Avadiya retreat on ")} variant="whatsapp">
+          <Button href={waLink(s.message || "Hi, I'd like to reserve the Avadiya retreat on ")} variant="whatsapp">
             <WhatsAppIcon /> Reserve on WhatsApp
           </Button>
-          <span className="rounded-full bg-clay/10 px-4 py-2 text-sm font-medium text-clay-dark">Bring a friend: 20% off</span>
+          {offer && <span className="rounded-full bg-clay/10 px-4 py-2 text-sm font-medium text-clay-dark">{offer}</span>}
         </div>
-        {terms.length > 0 && (
-          <dl className="mt-10 grid gap-4 sm:grid-cols-3">
-            {terms.map((t) => (
-              <div key={t.label} className="rounded-2xl bg-white p-6 ring-1 ring-forest/5">
-                <dt className="text-sm font-semibold uppercase tracking-[0.16em] text-moss">{t.label}</dt>
-                <dd className="mt-2 text-muted">{t.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
       </Container>
     </section>
   );
 }
 
-/* ---------- Ravana Falls (only when set) ---------- */
-export function RavanaFalls() {
-  if (!ravanaFalls) return null;
+/* ---------- Ravana Falls teaser ---------- */
+export function RavanaFalls({ content }: Props) {
+  const s = content.sections.ravana;
+  if (!s.visible) return null;
   return (
     <section aria-labelledby="ravana-title" className="py-20 sm:py-24">
       <Container className="rounded-3xl bg-forest p-8 text-sand sm:p-12">
-        <Eyebrow className="text-sand/70">Coming {ravanaFalls.opens}</Eyebrow>
+        {s.eyebrow && <Eyebrow className="text-sand/70">{s.eyebrow}</Eyebrow>}
         <h2 id="ravana-title" className="mt-3 text-4xl text-sand sm:text-5xl">
-          Avadiya Ravana Falls
+          {s.title}
         </h2>
-        <p className="mt-4 max-w-xl text-lg text-sand/80">{ravanaFalls.text}</p>
-        <Button href={waLink("Hi, please let me know when Avadiya Ravana Falls opens.")} variant="light" className="mt-8">
+        {s.intro && <p className="mt-4 max-w-xl text-lg text-sand/80">{s.intro}</p>}
+        <Button href={waLink(s.message || "Hi, please let me know when Avadiya Ravana Falls opens.")} variant="light" className="mt-8">
           Tell me when it opens
         </Button>
       </Container>
     </section>
   );
 }
-
-export { askMessage };

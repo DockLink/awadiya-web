@@ -4,7 +4,7 @@ import { signOut } from "@/app/admin/login/actions";
 
 const pages = [
   { href: "/admin/ella", label: "Ella Classes", ready: true },
-  { href: "#", label: "Retreats", ready: false },
+  { href: "/admin/retreats", label: "Retreats", ready: true },
   { href: "#", label: "Home", ready: false },
   { href: "#", label: "Our Story", ready: false },
   { href: "#", label: "Gallery", ready: false },

@@ -1,7 +1,7 @@
 import { getUpcomingRetreats } from "@/lib/retreats";
 import { formatDateRange } from "@/lib/format";
 
-/** Options for "Interested in". Retreat dates come from data/retreats.ts. */
+/** Options for "Interested in". Retreat dates come from the CMS (lib/retreats.ts). */
 export async function getInquiryOptions() {
   const retreats = await getUpcomingRetreats(10);
   return [

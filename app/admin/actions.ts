@@ -3,8 +3,23 @@
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
-import { ELLA_TAG } from "@/lib/cms/ella";
-import { SORTABLE, TABLES, sectionSchema, settingsSchema, tableSchemas, type TableName } from "@/lib/admin/ella-schemas";
+import {
+  CMS_PAGES,
+  SORTABLE,
+  TABLES,
+  sectionKeys,
+  sectionSchema,
+  settingsSchemas,
+  settingsTables,
+  tableSchemas,
+  tagsFor,
+  type CmsPage,
+  type TableName,
+} from "@/lib/admin/schemas";
+
+/* Save / delete / show-hide / reorder for every CMS page. Each call checks the admin login;
+   Row Level Security checks it again in the database. Saving expires the page's cache tag, so
+   the change is live straight away. Cache tags are the page names: "ella", "retreats". */
 
 /** What every admin action returns to the form. */
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string; fields?: Record<string, string> };
@@ -23,14 +38,19 @@ function dbError(e: { code?: string; message: string }): ActionResult {
   console.error("[admin]", e);
   if (e.code === "23505") return { ok: false, error: "That already exists. Use a different short id or date." };
   if (e.code === "42501") return { ok: false, error: "Your account isn't allowed to change this." };
-  if (e.code === "23503") return { ok: false, error: "This is still used elsewhere (e.g. by a timetable class)." };
+  if (e.code === "23503") return { ok: false, error: "This is still used elsewhere (e.g. by a timetable class or a date)." };
+  if (e.code === "23514") return { ok: false, error: "Some values aren't allowed. Check the dates and numbers." };
   return { ok: false, error: "Couldn't save. Please try again." };
 }
 
 function assertTable(table: string): asserts table is TableName {
   if (!(TABLES as string[]).includes(table)) throw new Error(`Unknown table: ${table}`);
 }
+function assertPage(page: string): asserts page is CmsPage {
+  if (!(CMS_PAGES as readonly string[]).includes(page)) throw new Error(`Unknown page: ${page}`);
+}
 
+const refresh = (pages: readonly CmsPage[]) => pages.forEach((p) => updateTag(p));
 const idSchema = z.uuid();
 
 /** Create (id = null) or update one row. */
@@ -44,7 +64,7 @@ export async function saveRecord(table: TableName, id: string | null, input: unk
     if (!idSchema.safeParse(id).success) return { ok: false, error: "Unknown item." };
     const { error } = await db.from(table).update(parsed.data).eq("id", id);
     if (error) return dbError(error);
-    updateTag(ELLA_TAG);
+    refresh(tagsFor(table));
     return { ok: true, id };
   }
 
@@ -60,7 +80,7 @@ export async function saveRecord(table: TableName, id: string | null, input: unk
     .select("id")
     .single();
   if (error) return dbError(error);
-  updateTag(ELLA_TAG);
+  refresh(tagsFor(table));
   return { ok: true, id: (data as { id: string }).id };
 }
 
@@ -70,7 +90,7 @@ export async function deleteRecord(table: TableName, id: string): Promise<Action
   const { db } = await requireAdmin();
   const { error } = await db.from(table).delete().eq("id", id);
   if (error) return dbError(error);
-  updateTag(ELLA_TAG);
+  refresh(tagsFor(table));
   return { ok: true };
 }
 
@@ -82,7 +102,7 @@ export async function setPublished(table: TableName, id: string, published: bool
   const { db } = await requireAdmin();
   const { error } = await db.from(table).update({ published: Boolean(published) }).eq("id", id);
   if (error) return dbError(error);
-  updateTag(ELLA_TAG);
+  refresh(tagsFor(table));
   return { ok: true };
 }
 
@@ -96,29 +116,32 @@ export async function reorderRecords(table: TableName, ids: string[]): Promise<A
   const results = await Promise.all(parsed.data.map((id, i) => db.from(table).update({ sort: i + 1 }).eq("id", id)));
   const failed = results.find((r) => r.error);
   if (failed?.error) return dbError(failed.error);
-  updateTag(ELLA_TAG);
+  refresh(tagsFor(table));
   return { ok: true };
 }
 
-/** One section of page text (hero, headings, intros, booking band…). */
-export async function saveSection(input: unknown): Promise<ActionResult> {
+/** One section of page text (hero, headings, intros, closing band…). */
+export async function saveSection(page: CmsPage, input: unknown): Promise<ActionResult> {
+  assertPage(page);
   const { db } = await requireAdmin();
   const parsed = sectionSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { key, ...values } = parsed.data;
-  const { error } = await db.from("page_sections").upsert({ page: "ella", key, ...values }, { onConflict: "page,key" });
+  if (!sectionKeys[page].includes(key)) return { ok: false, error: "Unknown section." };
+  const { error } = await db.from("page_sections").upsert({ page, key, ...values }, { onConflict: "page,key" });
   if (error) return dbError(error);
-  updateTag(ELLA_TAG);
+  updateTag(page);
   return { ok: true };
 }
 
-/** Opening hours, price, address, lists and booking options. */
-export async function saveSettings(input: unknown): Promise<ActionResult> {
+/** The page's single settings row (hours, prices, lists, terms, SEO…). */
+export async function saveSettings(page: CmsPage, input: unknown): Promise<ActionResult> {
+  assertPage(page);
   const { db } = await requireAdmin();
-  const parsed = settingsSchema.safeParse(input);
+  const parsed = settingsSchemas[page].safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  const { error } = await db.from("ella_settings").upsert({ id: 1, ...parsed.data });
+  const { error } = await db.from(settingsTables[page]).upsert({ id: 1, ...parsed.data });
   if (error) return dbError(error);
-  updateTag(ELLA_TAG);
+  updateTag(page);
   return { ok: true };
 }
