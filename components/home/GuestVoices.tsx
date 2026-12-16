@@ -18,7 +18,7 @@ export function GuestVoices() {
                   <Star key={i} />
                 ))}
               </div>
-              <blockquote className="mt-4 flex-1 font-serif text-xl leading-snug text-forest">“{r.quote}”</blockquote>
+              <blockquote className="mt-4 flex-1 font-serif text-xl leading-snug text-forest"><p className="line-clamp-6">“{r.quote}”</p></blockquote>
               <p className="mt-6 text-sm text-muted">
                 <span className="font-medium text-ink">{r.name}</span>
                 {r.country && `, ${r.country}`} ·{" "}

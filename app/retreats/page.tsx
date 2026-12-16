@@ -11,6 +11,7 @@ import { ArrowRight, WhatsAppIcon } from "@/components/ui/Icons";
 import { PageHero } from "@/components/shared/PageHero";
 import { SectionNav } from "@/components/shared/SectionNav";
 import { FaqList } from "@/components/shared/FaqList";
+import { GoogleReviews } from "@/components/shared/GoogleReviews";
 import { BookingList } from "@/components/booking/BookingList";
 import { BookingBand } from "@/components/BookingBand";
 import { askMessage, Food, GettingThere, Included, Itinerary, RavanaFalls, RetreatDay, Rituals, WhereYouStay, WhoItsFor } from "@/components/retreats/Sections";
@@ -77,6 +78,7 @@ export default function Page() {
         aside={<NextRetreatCard />}
         position="50% 55%"
       />
+      <GoogleReviews listing="retreat" title="What our guests say" />
       <SectionNav items={nav} label="On this page" />
       <WhoItsFor />
       <BookingList
