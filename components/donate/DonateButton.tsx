@@ -1,18 +1,18 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { site } from "@/data/site";
 import { formatLkr } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import type { GivingOptions } from "@/lib/cms/donate-types";
 import { Check, Close, WhatsAppIcon } from "@/components/ui/Icons";
 
-const PRESETS = [1_000, 2_500, 5_000, 10_000];
-const MIN_LKR = 100;
 /** Offer a one-tap "complete the goal" amount when this little is left. */
 const COMPLETE_GOAL_MAX = 100_000;
 
 type Props = {
   campaign: string;
+  /** Bank details, preset amounts and the smallest gift, from the CMS. */
+  giving: GivingOptions;
   remaining: number;
   impact?: { amountLkr: number; label: string }[];
   label?: string;
@@ -28,21 +28,23 @@ function makeReference() {
 
 /**
  * "Donate" button that opens a dialog: choose an amount, then give by bank transfer or
- * arrange it on WhatsApp. Nothing is charged here: the team confirms each gift by hand
- * until online payments are added (see docs/pages/07-donate.md).
+ * arrange it on WhatsApp. Nothing is charged here: the team records each gift in the CMS
+ * (/admin/donate), which updates the campaign total, until online payments are added.
  */
-export function DonateButton({ campaign, remaining, impact = [], label = "Donate", className = "" }: Props) {
+export function DonateButton({ campaign, giving, remaining, impact = [], label = "Donate", className = "" }: Props) {
+  const presets = giving.presets;
+  const minLkr = giving.minLkr;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const uid = useId();
-  const [amount, setAmount] = useState<number>(2_500);
+  const [amount, setAmount] = useState<number>(presets[1] ?? presets[0] ?? Math.max(minLkr, 1_000));
   const [custom, setCustom] = useState("");
   const [reference, setReference] = useState("");
   const [step, setStep] = useState<"amount" | "bank">("amount");
 
-  const bank = site.donationBank;
+  const bank = giving.bank;
   const hasBank = Boolean(bank.accountNumber);
-  const completeGoal = remaining > 0 && remaining <= COMPLETE_GOAL_MAX && !PRESETS.includes(remaining) ? remaining : null;
-  const valid = Number.isFinite(amount) && amount >= MIN_LKR;
+  const completeGoal = remaining > 0 && remaining <= COMPLETE_GOAL_MAX && !presets.includes(remaining) ? remaining : null;
+  const valid = Number.isFinite(amount) && amount >= minLkr;
   const gift = [...impact].sort((a, b) => b.amountLkr - a.amountLkr).find((i) => amount >= i.amountLkr);
 
   const open = () => {
@@ -97,7 +99,7 @@ export function DonateButton({ campaign, remaining, impact = [], label = "Donate
               <fieldset className="mt-6">
                 <legend className="text-sm font-medium text-forest">Choose an amount</legend>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {PRESETS.map((n) => {
+                  {presets.map((n) => {
                     const on = custom === "" && amount === n;
                     return (
                       <button
@@ -135,7 +137,7 @@ export function DonateButton({ campaign, remaining, impact = [], label = "Donate
                     <input
                       type="number"
                       inputMode="numeric"
-                      min={MIN_LKR}
+                      min={minLkr}
                       step={100}
                       placeholder="Other amount"
                       value={custom}
@@ -148,7 +150,7 @@ export function DonateButton({ campaign, remaining, impact = [], label = "Donate
                   </div>
                 </label>
                 <p className="mt-3 min-h-6 text-sm text-moss" aria-live="polite">
-                  {valid ? (gift ? `${formatLkr(amount)} gives ${gift.label}.` : "") : `The smallest gift is ${formatLkr(MIN_LKR)}.`}
+                  {valid ? (gift ? `${formatLkr(amount)} gives ${gift.label}.` : "") : `The smallest gift is ${formatLkr(minLkr)}.`}
                 </p>
               </fieldset>
 
@@ -200,6 +202,8 @@ export function DonateButton({ campaign, remaining, impact = [], label = "Donate
                   Message us on WhatsApp and we&rsquo;ll send our bank details straight away.
                 </p>
               )}
+
+              {giving.bankNote && hasBank && <p className="mt-3 text-sm text-muted">{giving.bankNote}</p>}
 
               <ol className="mt-5 space-y-2 text-sm text-ink/80">
                 <li className="flex gap-2">

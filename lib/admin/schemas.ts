@@ -3,11 +3,12 @@ import { z } from "zod";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS } from "@/lib/cms/ella-types";
 import { RETREAT_SECTION_KEYS } from "@/lib/cms/retreat-types";
+import { CAMPAIGN_STATUSES, DONATE_SECTION_KEYS, GIFT_METHODS } from "@/lib/cms/donate-types";
 
 /* What the admin forms may write, table by table. Every Server Action input is checked here first. */
 
 /** Pages edited in the CMS so far, and the cache tag each one uses. */
-export const CMS_PAGES = ["ella", "retreats"] as const;
+export const CMS_PAGES = ["ella", "retreats", "donate"] as const;
 export type CmsPage = (typeof CMS_PAGES)[number];
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
@@ -19,6 +20,39 @@ const int = (min: number, max: number) => z.coerce.number<unknown>().int("Use a 
 const optionalId = z.preprocess((v) => (v === "" || v === undefined ? null : v), z.uuid().nullable());
 const optionalInt = (min: number, max: number) => z.preprocess((v) => (v === "" || v === undefined || v === null ? null : v), int(min, max).nullable());
 const list = (maxItems: number, maxLen: number) => z.array(text(maxLen)).max(maxItems).transform((a) => a.filter(Boolean));
+const optionalDate = z.preprocess((v) => (v === "" || v === undefined ? null : v), date.nullable());
+const lkr = (s: string) => Number(s.replace(/^(?:LKR|Rs\.?)\s*/i, "").replace(/[,\s]/g, ""));
+
+/** Impact lines, one per line, e.g. "1,000 = one native sapling and a year of care". */
+const impactLines = z
+  .array(text(200))
+  .max(10, "At most 10 lines.")
+  .transform((lines, ctx) => {
+    const out: { amount_lkr: number; label: string }[] = [];
+    for (const line of lines.filter(Boolean)) {
+      const m = /^([^=→]+?)\s*(?:=|→|->)\s*(.+)$/.exec(line);
+      const amount = m ? lkr(m[1]) : NaN;
+      if (!m || !Number.isInteger(amount) || amount <= 0) {
+        ctx.addIssue({ code: "custom", message: `Write each line as “1,000 = one native sapling”. Check: ${line}` });
+        return z.NEVER;
+      }
+      out.push({ amount_lkr: amount, label: m[2].trim() });
+    }
+    return out.sort((a, b) => a.amount_lkr - b.amount_lkr);
+  });
+
+/** Preset gift amounts, one per line. */
+const amountLines = z
+  .array(text(20))
+  .max(6, "At most 6 amounts.")
+  .transform((lines, ctx) => {
+    const out = lines.filter(Boolean).map(lkr);
+    if (out.some((n) => !Number.isInteger(n) || n <= 0 || n > 10_000_000)) {
+      ctx.addIssue({ code: "custom", message: "Use whole amounts in LKR, one per line, e.g. 2500." });
+      return z.NEVER;
+    }
+    return out;
+  });
 
 /** Photos must be in /public (e.g. /images/ella/hero.jpg) or uploaded to our Supabase Storage. */
 const storagePrefix = `${supabaseUrl}/storage/v1/object/public/`;
@@ -75,7 +109,7 @@ export const tableSchemas = {
   }),
   list_items: z.object({
     page: z.enum(CMS_PAGES),
-    list_key: z.enum(["quick_facts", "join_steps", "who_points", "day_rhythm", "rituals", "booking_steps", "journeys"]),
+    list_key: z.enum(["quick_facts", "join_steps", "who_points", "day_rhythm", "rituals", "booking_steps", "journeys", "promises", "help_ways"]),
     label: text(60).default(""),
     title: required(120, "Title"),
     text: text(600),
@@ -140,6 +174,36 @@ export const tableSchemas = {
       published: bool,
     })
     .refine((v) => v.end_date >= v.start_date, { message: "The last day must be on or after the first day.", path: ["end_date"] }),
+  donation_campaigns: z
+    .object({
+      slug: required(60, "A short id").regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes, e.g. tree-planting-2027."),
+      title: required(120, "Title"),
+      category: text(30),
+      summary: required(600, "Summary"),
+      image_url: imageUrl.refine((v) => v !== "", { message: "Upload a photo." }),
+      image_alt: required(200, "Describe the photo"),
+      image_position: position,
+      goal_lkr: int(1, 100_000_000),
+      status: z.enum(CAMPAIGN_STATUSES),
+      start_date: optionalDate,
+      end_date: optionalDate,
+      location: text(80),
+      impacts: impactLines,
+      outcome: text(800),
+      published: bool,
+    })
+    .refine((v) => !v.start_date || !v.end_date || v.end_date >= v.start_date, { message: "The end date must be on or after the start date.", path: ["end_date"] }),
+  donations: z.object({
+    campaign_id: z.uuid("Choose a campaign."),
+    amount_lkr: int(1, 100_000_000),
+    donors: int(0, 10_000),
+    received_on: date,
+    donor_name: text(120),
+    method: z.enum(GIFT_METHODS),
+    reference: text(40),
+    confirmed: bool,
+    note: text(500),
+  }),
   retreat_itinerary: z.object({
     program_id: z.uuid("Choose a retreat type."),
     day_label: required(30, "Day"),
@@ -153,16 +217,17 @@ export type TableName = keyof typeof tableSchemas;
 export const TABLES = Object.keys(tableSchemas) as TableName[];
 
 /** Tables whose rows have a `sort` column (reorderable in the admin). */
-export const SORTABLE: readonly TableName[] = ["class_styles", "class_sessions", "price_items", "list_items", "people", "page_photos", "faqs", "retreat_programs", "retreat_itinerary"];
+export const SORTABLE: readonly TableName[] = ["class_styles", "class_sessions", "price_items", "list_items", "people", "page_photos", "faqs", "retreat_programs", "retreat_itinerary", "donation_campaigns"];
 
 /** Which pages' caches a table feeds. Shared tables refresh every CMS page. */
 export function tagsFor(table: TableName): readonly CmsPage[] {
   if (table.startsWith("class_") || table === "price_items") return ["ella"];
   if (table.startsWith("retreat_")) return ["retreats"];
+  if (table.startsWith("donation")) return ["donate"];
   return CMS_PAGES;
 }
 
-export const sectionKeys: Record<CmsPage, readonly string[]> = { ella: ELLA_SECTION_KEYS, retreats: RETREAT_SECTION_KEYS };
+export const sectionKeys: Record<CmsPage, readonly string[]> = { ella: ELLA_SECTION_KEYS, retreats: RETREAT_SECTION_KEYS, donate: DONATE_SECTION_KEYS };
 
 export const sectionSchema = z.object({
   key: text(40),
@@ -211,6 +276,19 @@ export const retreatSettingsSchema = z.object({
   seo_description: text(170),
 });
 
+export const donateSettingsSchema = z.object({
+  bank_account_name: text(120),
+  bank_name: text(120),
+  bank_branch: text(120),
+  bank_account_number: text(40),
+  bank_note: text(300),
+  gift_presets: amountLines,
+  min_gift_lkr: int(0, 1_000_000),
+  share_message: text(300),
+  seo_title: text(70),
+  seo_description: text(170),
+});
+
 /** Partial: a form may save only some settings (e.g. just the "included" lists). */
-export const settingsSchemas = { ella: ellaSettingsSchema.partial(), retreats: retreatSettingsSchema.partial() } as const;
-export const settingsTables = { ella: "ella_settings", retreats: "retreat_settings" } as const;
+export const settingsSchemas = { ella: ellaSettingsSchema.partial(), retreats: retreatSettingsSchema.partial(), donate: donateSettingsSchema.partial() } as const;
+export const settingsTables = { ella: "ella_settings", retreats: "retreat_settings", donate: "donate_settings" } as const;

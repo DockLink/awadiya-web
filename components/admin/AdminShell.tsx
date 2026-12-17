@@ -8,7 +8,7 @@ const pages = [
   { href: "#", label: "Home", ready: false },
   { href: "#", label: "Our Story", ready: false },
   { href: "#", label: "Gallery", ready: false },
-  { href: "#", label: "Donate", ready: false },
+  { href: "/admin/donate", label: "Donate", ready: true },
   { href: "#", label: "Contact", ready: false },
 ];
 

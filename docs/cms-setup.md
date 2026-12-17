@@ -6,6 +6,7 @@ Editable so far, with content stored in Supabase:
 |---|---|
 | Ella Classes (`/ella-yoga-classes`) | **`/admin/ella`** |
 | Retreats (`/retreats`), plus the retreat dates shown on Home, Ella, Contact and `/book` | **`/admin/retreats`** |
+| Donate (`/donate`): campaigns, gifts and automatic totals | **`/admin/donate`** |
 
 Until Supabase is connected, the pages keep showing the content from `data/*.ts`, so nothing breaks.
 
@@ -15,10 +16,12 @@ Until Supabase is connected, the pages keep showing the content from `data/*.ts`
 2. **SQL Editor → New query**: paste and run these, in order:
    1. `supabase/migrations/0001_ella_cms.sql`
    2. `supabase/migrations/0002_retreats_cms.sql`
-   3. `supabase/seed/ella.sql`
-   4. `supabase/seed/retreats.sql`
+   3. `supabase/migrations/0003_donate_cms.sql`
+   4. `supabase/seed/ella.sql`
+   5. `supabase/seed/retreats.sql`
+   6. `supabase/seed/donate.sql`
 
-   The seed files copy today's content in. Running a seed file again resets that page to the original content (and deletes edits made in the CMS).
+   The seed files copy today's content in. Running a seed file again resets that page to the original content (and deletes edits made in the CMS). **Don't re-run `seed/donate.sql` once real gifts are recorded: it deletes them.**
 4. **Project Settings → API**: copy the Project URL and the anon / publishable key into `.env.local` (see `.env.example`):
 
    ```
@@ -77,7 +80,23 @@ To turn off public sign-ups: **Authentication → Sign In / Providers → Email 
 | FAQ | Questions and answers |
 | Page text & Google | Every heading, intro, photo and WhatsApp message; show/hide each section; Google title and description |
 
-Saving makes the change live straight away: each save expires the page's cache tag (`updateTag("ella")` or `updateTag("retreats")`). Past special classes and closures drop off on their own (the page refreshes hourly).
+## 3c. What can be edited at /admin/donate
+
+| Tab | Edits |
+|---|---|
+| Campaigns | Add / edit / hide campaigns: title, tag (Relief, Trees…), summary, photo, goal, status (open / starting soon / completed), start and end dates, location, "what a gift does" lines (`1,000 = one native sapling`), outcome for completed campaigns. Each shows its raised amount, donors and % |
+| Gifts | Record each gift: campaign, amount, date, how it was given, donor name (private), reference, number of donors, confirmed or not, private note. A totals table per campaign |
+| Bank & amounts | Bank details, note under them, the amount buttons in the Donate window, smallest gift |
+| Promises | The three promises under the top of the page |
+| Other ways to help | The ticked points, the share message (`{link}` = page address), heading and photo |
+| FAQ | Questions and answers |
+| Page text & Google | Every heading, intro, photo and WhatsApp message; show/hide sections; Google title and description |
+
+**Totals add up automatically.** A campaign's raised amount and donor count are the sum of its *confirmed* gifts; nobody types them in. Untick "Confirmed" while waiting for a transfer to arrive. The seed enters each sample campaign's earlier total as one "Opening total" gift, so the progress bars start where they were. The sample campaigns in the seed are placeholders: replace them with real ones.
+
+**Privacy.** Gifts (donor names, notes) can only be read by admins. The public site only receives each campaign's totals, through the database function `campaign_totals()`. A campaign with recorded gifts can't be deleted, only hidden, so no gift is lost by accident.
+
+Saving makes the change live straight away: each save expires the page's cache tag (`updateTag("ella")`, `updateTag("retreats")` or `updateTag("donate")`). Past special classes and closures drop off on their own (the page refreshes hourly).
 
 Photos are uploaded to the Supabase Storage bucket `media` (JPG, PNG, WebP up to 10 MB). iPhone HEIC photos need exporting as JPG first.
 
@@ -110,9 +129,9 @@ Right now `open-next.config.ts` uses `staticAssetsIncrementalCache`: pages are f
 
 | File | What it does |
 |---|---|
-| `supabase/migrations/0001_ella_cms.sql`, `0002_retreats_cms.sql` | Tables, Row Level Security, photo bucket |
-| `supabase/seed/ella.sql`, `retreats.sql` | Today's content |
-| `lib/cms/ella.ts`, `lib/cms/retreats.ts` | Read each page's content (cached, tags `ella` / `retreats`); fall back to `data/*.ts` |
+| `supabase/migrations/0001_ella_cms.sql`, `0002_retreats_cms.sql`, `0003_donate_cms.sql` | Tables, Row Level Security, photo bucket, campaign totals |
+| `supabase/seed/ella.sql`, `retreats.sql`, `donate.sql` | Today's content |
+| `lib/cms/ella.ts`, `lib/cms/retreats.ts`, `lib/cms/donate.ts` | Read each page's content (cached, tags `ella` / `retreats` / `donate`); fall back to `data/*.ts` |
 | `lib/cms/*-fallback.ts`, `lib/cms/*-types.ts` | Fallback content and content types |
 | `lib/retreats.ts` | `getUpcomingRetreats()` for Home, Ella, Contact and booking, now from the CMS |
 | `lib/admin/schemas.ts` | What each admin form may save (validation) |
@@ -120,4 +139,4 @@ Right now `open-next.config.ts` uses `staticAssetsIncrementalCache`: pages are f
 | `app/admin/*/page.tsx`, `components/admin/*` | The admin screens |
 | `app/admin/login/*`, `lib/admin/auth.ts`, `proxy.ts` | Sign in and admin-only access |
 
-Other pages still read `data/*.ts`. `site.prices` in `data/site.ts` is still used on the home page cards; the Ella and Retreats pages and the booking cards use the prices set in the CMS.
+Other pages still read `data/*.ts`. `site.prices` in `data/site.ts` is still used on the home page cards; the Ella and Retreats pages and the booking cards use the prices set in the CMS. `site.donationBank` is only the fallback: bank details are set in /admin/donate.

@@ -19,7 +19,7 @@ import {
 
 /* Save / delete / show-hide / reorder for every CMS page. Each call checks the admin login;
    Row Level Security checks it again in the database. Saving expires the page's cache tag, so
-   the change is live straight away. Cache tags are the page names: "ella", "retreats". */
+   the change is live straight away. Cache tags are the page names: "ella", "retreats", "donate". */
 
 /** What every admin action returns to the form. */
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string; fields?: Record<string, string> };
@@ -38,7 +38,7 @@ function dbError(e: { code?: string; message: string }): ActionResult {
   console.error("[admin]", e);
   if (e.code === "23505") return { ok: false, error: "That already exists. Use a different short id or date." };
   if (e.code === "42501") return { ok: false, error: "Your account isn't allowed to change this." };
-  if (e.code === "23503") return { ok: false, error: "This is still used elsewhere (e.g. by a timetable class or a date)." };
+  if (e.code === "23503") return { ok: false, error: "This is still used elsewhere (e.g. by a timetable class, a date or recorded gifts). Hide it instead." };
   if (e.code === "23514") return { ok: false, error: "Some values aren't allowed. Check the dates and numbers." };
   return { ok: false, error: "Couldn't save. Please try again." };
 }

@@ -1,5 +1,7 @@
 import Image from "next/image";
-import { campaignProgress, categoryLabel, type Campaign } from "@/data/campaigns";
+import { campaignProgress, type Campaign } from "@/data/campaigns";
+import { placeholderFor } from "@/lib/cms/ella-types";
+import type { GivingOptions } from "@/lib/cms/donate-types";
 import { formatLkr } from "@/lib/format";
 import { Check, MapPin } from "@/components/ui/Icons";
 import { DonateButton } from "@/components/donate/DonateButton";
@@ -23,7 +25,7 @@ export function ProgressBar({ percent, label, tone = "clay" }: { percent: number
   );
 }
 
-export function CampaignCard({ campaign: c, priority = false }: { campaign: Campaign; priority?: boolean }) {
+export function CampaignCard({ campaign: c, giving, priority = false }: { campaign: Campaign; giving: GivingOptions; priority?: boolean }) {
   const { remaining, percent, funded } = campaignProgress(c);
   const completed = c.status === "completed";
   const upcoming = c.status === "upcoming";
@@ -39,14 +41,14 @@ export function CampaignCard({ campaign: c, priority = false }: { campaign: Camp
             src={c.image}
             alt={c.imageAlt}
             fill
-            placeholder="blur"
+            placeholder={placeholderFor(c.image)}
             preload={priority}
             sizes="(min-width: 1024px) 34rem, (min-width: 640px) 50vw, 100vw"
             className={`object-cover ${completed ? "saturate-[0.85]" : ""}`}
             style={{ objectPosition: c.imagePosition ?? "50% 50%" }}
           />
           <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-ink shadow-sm">{categoryLabel[c.category]}</span>
+            {c.category && <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-ink shadow-sm">{c.category}</span>}
             {upcoming && c.startDate && <span className="rounded-full bg-forest px-3 py-1 text-xs font-medium text-sand shadow-sm">Starts {formatDate(c.startDate)}</span>}
             {(completed || funded) && !upcoming && (
               <span className="inline-flex items-center gap-1 rounded-full bg-moss px-3 py-1 text-xs font-medium text-white shadow-sm">
@@ -57,9 +59,11 @@ export function CampaignCard({ campaign: c, priority = false }: { campaign: Camp
         </div>
 
         <div className="flex flex-1 flex-col p-5 sm:p-6">
-          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.16em] text-muted">
-            <MapPin className="size-3.5" /> {c.location}
-          </p>
+          {c.location && (
+            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.16em] text-muted">
+              <MapPin className="size-3.5" /> {c.location}
+            </p>
+          )}
           <h3 id={`campaign-${c.slug}`} className="mt-2 text-3xl leading-tight">
             {c.title}
           </h3>
@@ -112,7 +116,7 @@ export function CampaignCard({ campaign: c, priority = false }: { campaign: Camp
             )}
 
             {c.status === "active" && (
-              <DonateButton campaign={c.title} remaining={remaining} impact={c.impact} label={funded ? "Give a little more" : "Donate"} className="mt-5 w-full" />
+              <DonateButton campaign={c.title} giving={giving} remaining={remaining} impact={c.impact} label={funded ? "Give a little more" : "Donate"} className="mt-5 w-full" />
             )}
           </div>
         </div>

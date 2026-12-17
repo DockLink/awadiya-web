@@ -1,27 +1,24 @@
 /**
- * Donation campaigns shown on /donate.
+ * Donation campaigns: FALLBACK ONLY. The live campaigns are edited at /admin/donate and stored
+ * in Supabase, where raised amounts and donor counts add up from recorded gifts
+ * (lib/cms/donate.ts). This file is used when Supabase isn't connected.
  *
  * SAMPLE DATA: titles, goals, raised amounts and dates below are placeholders.
- * Replace them with Avadiya's real campaigns before launch.
- *
- * Until the donations database is built (docs/pages/07-donate.md), `raisedLkr`
- * and `donors` are updated by hand: add confirmed gifts and redeploy.
  */
-import type { StaticImageData } from "next/image";
+import type { ImageSrc } from "@/lib/cms/ella-types";
 import trees from "@/public/images/donate/trees.jpg";
 import reliefKitchen from "@/public/images/donate/relief-kitchen.jpg";
 import herbGarden from "@/public/images/donate/herb-garden.jpg";
 import dana from "@/public/images/donate/dana.jpg";
 import trees2025 from "@/public/images/donate/trees-2025.jpg";
 
-export type CampaignCategory = "relief" | "trees" | "dana" | "community";
-
 export type Campaign = {
   slug: string;
   title: string;
-  category: CampaignCategory;
+  /** Shown as a tag on the photo, e.g. "Trees". */
+  category: string;
   summary: string;
-  image: StaticImageData;
+  image: ImageSrc;
   imageAlt: string;
   /** Where the photo focuses when cropped, CSS object-position. */
   imagePosition?: string;
@@ -41,18 +38,11 @@ export type Campaign = {
   outcome?: string;
 };
 
-export const categoryLabel: Record<CampaignCategory, string> = {
-  relief: "Relief",
-  trees: "Trees",
-  dana: "Dana",
-  community: "Community",
-};
-
 export const campaigns: Campaign[] = [
   {
     slug: "cyclone-ditwah-recovery",
     title: "Cyclone Ditwah recovery",
-    category: "relief",
+    category: "Relief",
     summary:
       "Dry rations, clean water and home-cooked meals for families around Maligawila who are still rebuilding after Cyclone Ditwah.",
     image: reliefKitchen,
@@ -73,7 +63,7 @@ export const campaigns: Campaign[] = [
   {
     slug: "tree-planting-2027",
     title: "Plant 200 native trees",
-    category: "trees",
+    category: "Trees",
     summary:
       "Native fruit and shade trees along the river and village paths, planted together with guests and neighbours, and cared for until they stand on their own.",
     image: trees,
@@ -93,7 +83,7 @@ export const campaigns: Campaign[] = [
   {
     slug: "village-herb-garden",
     title: "A medicinal herb garden for the village",
-    category: "community",
+    category: "Community",
     summary:
       "Ayurvedic plants, raised beds and a small water tank, so village families can grow their own remedies and learn the old plant knowledge together.",
     image: herbGarden,
@@ -113,7 +103,7 @@ export const campaigns: Campaign[] = [
   {
     slug: "poya-dana-2027",
     title: "Poya dana for the village",
-    category: "dana",
+    category: "Dana",
     summary:
       "A shared meal on the full moon day, cooked in our kitchen and offered to monks, elders and every family who comes.",
     image: dana,
@@ -129,7 +119,7 @@ export const campaigns: Campaign[] = [
   {
     slug: "first-100-trees-2025",
     title: "Our first 100 trees",
-    category: "trees",
+    category: "Trees",
     summary: "Where the tree planting began: guests, neighbours and the Avadiya family planting along the river bank.",
     image: trees2025,
     imageAlt: "A guest pressing soil around a newly planted tree",
