@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { bookHref, bookingTotal, formatDay, formatMoney, type Bookable } from "@/lib/booking";
+import { bookHref, bookingTotal, firstOpenDay, formatDay, formatMoney, type Bookable } from "@/lib/booking";
 import { waLink } from "@/lib/whatsapp";
 import { ArrowRight, Check, WhatsAppIcon } from "@/components/ui/Icons";
 import { availabilityBadge, DayPicker, GuestStepper, PhotoCarousel, useToday } from "@/components/booking/controls";
@@ -137,7 +137,7 @@ function BookingPanel({ item }: { item: Bookable }) {
   const today = useToday();
   const [guests, setGuests] = useState(1);
   const [picked, setPicked] = useState<string | null>(null);
-  const date = item.dates.mode === "pick" ? (picked ?? today ?? "") : undefined;
+  const date = item.dates.mode === "pick" ? (picked ?? firstOpenDay(today, item) ?? "") : undefined;
   const total = bookingTotal(item, guests);
   const ready = item.dates.mode === "fixed" || Boolean(date);
 
@@ -163,7 +163,7 @@ function BookingPanel({ item }: { item: Bookable }) {
               </div>
             </fieldset>
           ) : (
-            <DayPicker value={date ?? ""} onChange={setPicked} daysAhead={item.dates.daysAhead} />
+            <DayPicker value={date ?? ""} onChange={setPicked} daysAhead={item.dates.daysAhead} closed={item.dates.closed} />
           )}
           <div className="rounded-xl bg-white p-4 ring-1 ring-forest/10">
             <GuestStepper id={`${uid}-guests`} value={guests} onChange={setGuests} max={item.maxGuests} />

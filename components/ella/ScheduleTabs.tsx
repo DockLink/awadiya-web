@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DAYS, type ClassSlot, type Day } from "@/data/schedule";
+import { DAYS, type ClassSession, type Day } from "@/lib/cms/ella-types";
 import { waLink } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/ui/Icons";
 
@@ -18,7 +18,7 @@ function todayInSriLanka(): Day {
   return (DAYS as readonly string[]).includes(short) ? (short as Day) : "Mon";
 }
 
-function SlotCard({ slot, day }: { slot: ClassSlot; day: Day }) {
+function SlotCard({ slot, day }: { slot: ClassSession; day: Day }) {
   return (
     <li className="rounded-xl bg-white p-4 ring-1 ring-forest/5">
       <p className="font-serif text-2xl leading-none text-forest tabular-nums">
@@ -27,7 +27,7 @@ function SlotCard({ slot, day }: { slot: ClassSlot; day: Day }) {
       </p>
       <p className="mt-2 font-medium text-ink">{slot.name}</p>
       <p className="text-sm text-muted">
-        {slot.style} · {slot.level} · {slot.durationMin} min
+        {[slot.style, slot.level, `${slot.durationMin} min`, slot.teacher].filter(Boolean).join(" · ")}
       </p>
       <a
         href={waLink(`Hi, I'd like to join ${slot.name} on ${FULL[day]} at ${slot.time}.`)}
@@ -42,7 +42,7 @@ function SlotCard({ slot, day }: { slot: ClassSlot; day: Day }) {
 }
 
 /** Day tabs on mobile, weekly timetable on desktop. Highlights today (Sri Lanka time). */
-export function ScheduleTabs({ slots }: { slots: ClassSlot[] }) {
+export function ScheduleTabs({ slots }: { slots: ClassSession[] }) {
   const [day, setDay] = useState<Day>("Mon");
   const [today, setToday] = useState<Day | null>(null);
 
@@ -120,7 +120,7 @@ export function ScheduleTabs({ slots }: { slots: ClassSlot[] }) {
                   <td className="px-4 py-5">
                     <p className="font-medium text-ink">{s.name}</p>
                     <p className="text-sm text-muted">
-                      {s.style} · {s.level} · {s.durationMin} min
+                      {[s.style, s.level, `${s.durationMin} min`, s.teacher].filter(Boolean).join(" · ")}
                     </p>
                   </td>
                   {DAYS.map((d) => (

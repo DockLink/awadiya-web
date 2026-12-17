@@ -4,6 +4,7 @@ import { site } from "@/data/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
+import { HideOnAdmin } from "@/components/layout/HideOnAdmin";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { organizationJsonLd } from "@/lib/jsonld";
 import "./globals.css";
@@ -47,12 +48,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-LK" className={`${cormorant.variable} ${dmSans.variable} antialiased`}>
       <body className="flex min-h-svh flex-col">
-        <Header />
+        <HideOnAdmin>
+          <Header />
+        </HideOnAdmin>
         <main id="main" className="flex-1">
           {children}
         </main>
-        <Footer />
-        <WhatsAppFab />
+        <HideOnAdmin>
+          <Footer />
+          <WhatsAppFab />
+        </HideOnAdmin>
         <JsonLd data={organizationJsonLd()} />
       </body>
     </html>

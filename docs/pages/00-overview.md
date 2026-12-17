@@ -10,6 +10,7 @@ Companion to `docs/homepage-plan.md`. One plan per page:
 | 4 | Gallery | `/gallery` | `04-gallery.md` | Proof: real people, real place |
 | 5 | Contact & Book | `/contact` | `05-contact.md` | Three ways to reach us, fastest first |
 | 6 | Privacy, 404 | `/privacy`, not-found | `06-privacy-and-404.md` | Legal basics, no dead ends |
+| 7 | Donate | `/donate`, `/donate/[slug]` | `07-donate.md` | Show every campaign and what it still needs, then give in under a minute |
 
 Every page ends with the shared `BookingBand` (with its own WhatsApp message), and the header, footer and floating WhatsApp button are already shared from `app/layout.tsx`.
 

@@ -1,6 +1,6 @@
 /**
- * Retreat dates. Add a new object for each date; past dates hide automatically.
- * Updating availability is a one-line edit to `status` or `spotsLeft`.
+ * Retreat dates. Edited in the CMS at /admin/retreats; this list is only the fallback
+ * used while Supabase isn't connected (see lib/cms/retreats.ts).
  */
 export type RetreatStatus = "open" | "few" | "full";
 
@@ -23,6 +23,10 @@ export type Retreat = {
   summary?: string;
   /** Most guests per booking request. Defaults to spotsLeft, or 8. */
   maxGuests?: number;
+  /** From the retreat type (CMS). */
+  programId?: string;
+  nights?: number | null;
+  groupSizeMax?: number | null;
 };
 
 export const retreats: Retreat[] = [

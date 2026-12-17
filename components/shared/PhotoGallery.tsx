@@ -1,11 +1,14 @@
 "use client";
 
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Close } from "@/components/ui/Icons";
+import { placeholderFor, type ImageSrc } from "@/lib/cms/ella-types";
+
+const keyOf = (src: ImageSrc) => (typeof src === "string" ? src : src.src);
 
 /** `span` sets the tile size in the bento layout, e.g. "col-span-2 row-span-2". */
-export type Photo = { src: StaticImageData; alt: string; caption?: string; span?: string };
+export type Photo = { src: ImageSrc; alt: string; caption?: string; span?: string };
 
 /**
  * Photo grid that opens a full-screen viewer (native <dialog>).
@@ -64,10 +67,10 @@ export function PhotoGallery({
     <>
       <ul className={gridCls}>
         {photos.map((p, i) => {
-          const tall = p.src.height > p.src.width;
+          const tall = typeof p.src !== "string" && p.src.height > p.src.width;
           const bento = layout === "bento" ? (p.span ?? (i === 0 ? "col-span-2 row-span-2" : tall ? "row-span-2" : "")) : "break-inside-avoid";
           return (
-            <li key={p.src.src} className={`reveal ${bento}`}>
+            <li key={keyOf(p.src)} className={`reveal ${bento}`}>
               <button
                 ref={(el) => {
                   triggerRefs.current[i] = el;
@@ -80,10 +83,10 @@ export function PhotoGallery({
                 <Image
                   src={p.src}
                   alt={p.alt}
-                  placeholder="blur"
+                  placeholder={placeholderFor(p.src)}
                   sizes={dense ? "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : "(min-width: 1024px) 33vw, 50vw"}
                   className={`w-full transition-transform duration-700 ease-out group-hover:scale-[1.04] ${layout === "bento" ? "absolute inset-0 h-full object-cover" : "h-auto"}`}
-                  {...(layout === "bento" ? { fill: true } : {})}
+                  {...(layout === "bento" ? { fill: true } : typeof p.src === "string" ? { width: 1200, height: 900 } : {})}
                 />
                 {p.caption && (
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-4 pt-10 text-left text-sm font-medium text-white">
@@ -116,7 +119,7 @@ export function PhotoGallery({
             }}
           >
             <figure className="relative h-[80dvh] w-[92vw]">
-              <Image key={current.src.src} src={current.src} alt={current.alt} fill sizes="92vw" className="object-contain" />
+              <Image key={keyOf(current.src)} src={current.src} alt={current.alt} fill sizes="92vw" className="object-contain" />
             </figure>
             <p className="absolute left-4 top-4 rounded-full bg-white/10 px-3 py-1 text-sm tabular-nums">
               {index + 1} / {photos.length}

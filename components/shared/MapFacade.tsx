@@ -1,14 +1,15 @@
 "use client";
 
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import { useState } from "react";
 import { MapPin } from "@/components/ui/Icons";
+import { placeholderFor, type ImageSrc } from "@/lib/cms/ella-types";
 
 /**
  * Shows a photo with a "Show map" button; the Google Maps embed only loads after a tap.
  * Keeps the page fast and sets no Google cookies unless the visitor asks for the map.
  */
-export function MapFacade({ query, title, image, imageAlt }: { query: string; title: string; image: StaticImageData; imageAlt: string }) {
+export function MapFacade({ query, title, image, imageAlt }: { query: string; title: string; image: ImageSrc; imageAlt: string }) {
   const [open, setOpen] = useState(false);
   const src = `https://www.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`;
 
@@ -18,7 +19,7 @@ export function MapFacade({ query, title, image, imageAlt }: { query: string; ti
         <iframe src={src} title={title} className="absolute inset-0 size-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
       ) : (
         <>
-          <Image src={image} alt={imageAlt} fill placeholder="blur" sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+          <Image src={image} alt={imageAlt} fill placeholder={placeholderFor(image)} sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
           <div aria-hidden className="absolute inset-0 bg-forest-deep/45" />
           <button
             type="button"

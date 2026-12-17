@@ -10,7 +10,7 @@ import { waLink } from "@/lib/whatsapp";
 
 /**
  * Booking section: cards with "Choose dates", in the style of a retreat listing.
- * kind="retreat" lists upcoming retreats (data/retreats.ts); kind="class" lists Ella classes.
+ * kind="retreat" lists upcoming retreats; kind="class" lists Ella classes. Both come from the CMS.
  */
 export async function BookingList({
   kind,
@@ -30,7 +30,7 @@ export async function BookingList({
   /** Drop the top padding when this follows a section with the same background. */
   flushTop?: boolean;
 }) {
-  const items = kind === "retreat" ? await getRetreatBookables() : getClassBookables();
+  const items = kind === "retreat" ? await getRetreatBookables() : await getClassBookables();
 
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={`scroll-mt-32 ${flushTop ? "pb-20 sm:pb-28" : "py-20 sm:py-28"} ${className}`}>
