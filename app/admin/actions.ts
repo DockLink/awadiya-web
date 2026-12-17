@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
+import { MEDIA_BUCKET } from "@/lib/supabase/env";
 import {
   CMS_PAGES,
   SORTABLE,
@@ -144,4 +145,35 @@ export async function saveSettings(page: CmsPage, input: unknown): Promise<Actio
   if (error) return dbError(error);
   updateTag(page);
   return { ok: true };
+}
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+
+/** Upload an admin photo to Supabase Storage on the server. */
+export async function uploadMedia(formData: FormData): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const { db } = await requireAdmin();
+  const file = formData.get("file");
+  const rawFolder = formData.get("folder");
+
+  if (!(file instanceof File)) return { ok: false, error: "Choose a photo to upload." };
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    return { ok: false, error: "Use a JPG, PNG or WebP photo. iPhone HEIC photos: export as JPG first." };
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return { ok: false, error: "This photo is over 10 MB. Please use a smaller one." };
+  }
+
+  const folder = typeof rawFolder === "string" ? rawFolder.replace(/^\/+|\/+$/g, "") : "uploads";
+  if (!/^[a-z0-9/_-]+$/i.test(folder)) return { ok: false, error: "Invalid upload folder." };
+
+  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+  const storage = db.storage.from(MEDIA_BUCKET);
+  const { error } = await storage.upload(path, file, { cacheControl: "31536000", contentType: file.type });
+  if (error) {
+    console.error("[admin] uploadMedia", error);
+    return { ok: false, error: "Upload failed. Check your connection and try again." };
+  }
+  return { ok: true, url: storage.getPublicUrl(path).data.publicUrl };
 }

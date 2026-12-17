@@ -1,6 +1,6 @@
 /**
  * Retreats content from the files in data/. Used when Supabase isn't configured or can't be
- * reached. Keep in step with supabase/seed/retreats.sql.
+ * reached. Keep in step with prisma/seed/retreats.sql.
  */
 import { site } from "@/data/site";
 import { retreats } from "@/data/retreats";

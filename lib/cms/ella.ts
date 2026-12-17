@@ -20,7 +20,7 @@ import {
 /** Cache tag for everything on the Ella page. Admin saves expire it. */
 export const ELLA_TAG = "ella";
 
-/* Row shapes as stored in Supabase (see supabase/migrations/0001_ella_cms.sql). */
+/* Row shapes as stored in Supabase (see prisma/schema.prisma). */
 type SectionRow = { key: string; eyebrow: string; title: string; intro: string; image_url: string; image_alt: string; image_position: string; message: string; visible: boolean };
 type StyleRow = { id: string; slug: string; name: string; description: string; image_url: string; image_alt: string; bookable: boolean };
 type PersonRow = { id: string; name: string; role: string; bio: string; styles: string[]; photo_url: string; photo_alt: string; show_on_ella: boolean };

@@ -11,7 +11,7 @@ import { RETREAT_SECTION_KEYS, type ListEntry, type RetreatContent, type Retreat
 /** Cache tag for the Retreats page and every retreat date shown elsewhere (home, Ella, contact, booking). */
 export const RETREATS_TAG = "retreats";
 
-/* Row shapes as stored in Supabase (see supabase/migrations/0002_retreats_cms.sql). */
+/* Row shapes as stored in Supabase (see prisma/schema.prisma). */
 type ProgramRow = {
   id: string; slug: string; name: string; summary: string; days: number; nights: number | null; group_size_max: number | null;
   price_usd: number; price_note: string; location: string; guide: string; offer: string; max_guests: number;

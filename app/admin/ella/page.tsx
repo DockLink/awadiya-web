@@ -49,7 +49,7 @@ async function Editor() {
     console.error("[admin] Ella load failed", failed.error);
     return (
       <p role="alert" className="rounded-2xl bg-clay/10 p-6 text-clay-dark">
-        Couldn&rsquo;t load the content: {failed.error.message}. Have the SQL files in <code>supabase/</code> been run?
+        Couldn&rsquo;t load the content: {failed.error.message}. Has <code>yarn db:migrate</code> been run?
       </p>
     );
   }

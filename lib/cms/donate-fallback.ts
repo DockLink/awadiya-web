@@ -1,6 +1,6 @@
 /**
  * Donate content from the files in data/. Used when Supabase isn't configured or can't be
- * reached. Keep in step with supabase/seed/donate.sql.
+ * reached. Keep in step with prisma/seed/donate.sql.
  */
 import { site } from "@/data/site";
 import { campaigns } from "@/data/campaigns";

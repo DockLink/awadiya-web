@@ -11,7 +11,7 @@ import { DONATE_SECTION_KEYS, type DonateContent, type DonateSectionKey } from "
 /** Cache tag for the Donate page. Saving a campaign or recording a gift expires it. */
 export const DONATE_TAG = "donate";
 
-/* Row shapes as stored in Supabase (see supabase/migrations/0003_donate_cms.sql). */
+/* Row shapes as stored in Supabase (see prisma/schema.prisma). */
 type CampaignRow = {
   id: string; slug: string; title: string; category: string; summary: string; image_url: string; image_alt: string; image_position: string;
   goal_lkr: number; status: Campaign["status"]; start_date: string | null; end_date: string | null; location: string;

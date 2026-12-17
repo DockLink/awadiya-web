@@ -1,0 +1,403 @@
+// Avadiya CMS database (Supabase Postgres).
+//
+// Prisma owns the tables below. What Prisma can't describe lives as raw SQL at the end of
+// each migration: CHECK constraints, Row Level Security policies, grants, triggers that keep
+// `updated_at` current, the is_admin() / campaign_totals() functions, the `media` storage
+// bucket, and the trigger that removes an admin when their Supabase user is deleted. The site reads and writes through the
+// Supabase API, which relies on those policies, so always change the database through
+// `prisma/migrations`, never by hand.
+//
+// Table and column names stay snake_case in the database (the site's Supabase queries use
+// them); @@map / @map give camelCase names in the generated Prisma client.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================ Shared
+
+/// Signed-in Supabase users who may edit the site. user_id is an auth.users id (a trigger removes the row when the user is deleted).
+model Admin {
+  userId    String   @id @map("user_id") @db.Uuid
+  email     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("admins")
+}
+
+/// One row per section of a page: hero, headings, intros, booking band…
+model PageSection {
+  page          String
+  key           String
+  eyebrow       String   @default("")
+  title         String   @default("")
+  intro         String   @default("")
+  imageUrl      String   @default("") @map("image_url")
+  imageAlt      String   @default("") @map("image_alt")
+  imagePosition String   @default("") @map("image_position")
+  /// Pre-filled WhatsApp message or button text, depending on the section.
+  message       String   @default("")
+  visible       Boolean  @default(true)
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@id([page, key])
+  @@map("page_sections")
+}
+
+/// Small "title + text" lists (quick facts, steps, day-at-the-retreat times, journeys…)
+model ListItem {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  page      String
+  listKey   String   @map("list_key")
+  title     String
+  text      String   @default("")
+  label     String   @default("")
+  imageUrl  String   @default("") @map("image_url")
+  imageAlt  String   @default("") @map("image_alt")
+  published Boolean  @default(true)
+  sort      Int      @default(0)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([page, listKey, sort])
+  @@map("list_items")
+}
+
+model Faq {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  page      String
+  question  String
+  answer    String
+  published Boolean  @default(true)
+  sort      Int      @default(0)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([page, sort])
+  @@map("faqs")
+}
+
+/// Teachers and team (Ella page now, Our Story later).
+model Person {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  role        String   @default("")
+  bio         String   @default("")
+  styles      String[] @default([])
+  photoUrl    String   @default("") @map("photo_url")
+  photoAlt    String   @default("") @map("photo_alt")
+  showOnElla  Boolean  @default(true) @map("show_on_ella")
+  showOnStory Boolean  @default(true) @map("show_on_story")
+  published   Boolean  @default(true)
+  sort        Int      @default(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  classSessions ClassSession[]
+  classEvents   ClassEvent[]
+
+  @@map("people")
+}
+
+/// Photo sets inside a page section (e.g. the shala photos).
+model PagePhoto {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  page      String
+  section   String
+  imageUrl  String   @map("image_url")
+  imageAlt  String   @map("image_alt")
+  /// Tile size in the bento grid: '', 'wide', 'tall', 'large' (CHECK in SQL)
+  size      String   @default("")
+  published Boolean  @default(true)
+  sort      Int      @default(0)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([page, section, sort])
+  @@map("page_photos")
+}
+
+// ============================================================ Ella Classes
+
+/// Single row (id = 1).
+model EllaSettings {
+  id                Int      @id @default(1)
+  openHours         String   @default("9:00 am – 8:00 pm") @map("open_hours")
+  dropInPriceLkr    Int      @default(3500) @map("drop_in_price_lkr")
+  /// null = not confirmed, the page says "message us"
+  walkInsWelcome    Boolean? @map("walk_ins_welcome")
+  addressLine       String   @default("Wellawaya Road, Ella") @map("address_line")
+  plusCode          String   @default("V2FX+P3 Ella") @map("plus_code")
+  mapQuery          String   @default("V2FX+P3 Ella, Sri Lanka") @map("map_query")
+  directionsUrl     String   @default("") @map("directions_url")
+  walkingDirections String   @default("") @map("walking_directions")
+  whatToBring       String[] @default([]) @map("what_to_bring")
+  facilities        String[] @default([])
+  paymentMethods    String[] @default([]) @map("payment_methods")
+  bookingDaysAhead  Int      @default(14) @map("booking_days_ahead")
+  guideText         String   @default("the 1 World Yoga teachers") @map("guide_text")
+  maxGuests         Int      @default(10) @map("max_guests")
+  seoTitle          String   @default("") @map("seo_title")
+  seoDescription    String   @default("") @map("seo_description")
+  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("ella_settings")
+}
+
+model ClassStyle {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  imageUrl    String   @default("") @map("image_url")
+  imageAlt    String   @default("") @map("image_alt")
+  bookable    Boolean  @default(true)
+  published   Boolean  @default(true)
+  sort        Int      @default(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  sessions ClassSession[]
+  events   ClassEvent[]
+
+  @@map("class_styles")
+}
+
+/// Weekly timetable.
+model ClassSession {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  styleId     String   @map("style_id") @db.Uuid
+  name        String
+  /// Subset of Mon…Sun, at least one (CHECK in SQL)
+  days        String[]
+  /// "HH:MM", 24-hour (CHECK in SQL)
+  startTime   String   @map("start_time")
+  durationMin Int      @default(90) @map("duration_min")
+  /// 'All levels' | 'Beginner' | 'Intermediate' | 'Advanced' (CHECK in SQL)
+  level       String   @default("All levels")
+  teacherId   String?  @map("teacher_id") @db.Uuid
+  published   Boolean  @default(true)
+  sort        Int      @default(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  style   ClassStyle @relation(fields: [styleId], references: [id], onDelete: Cascade)
+  teacher Person?    @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@index([styleId])
+  @@index([teacherId])
+  @@map("class_sessions")
+}
+
+/// One-off workshops and special classes.
+model ClassEvent {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String
+  eventDate   DateTime @map("event_date") @db.Date
+  startTime   String   @map("start_time")
+  durationMin Int      @default(90) @map("duration_min")
+  styleId     String?  @map("style_id") @db.Uuid
+  teacherId   String?  @map("teacher_id") @db.Uuid
+  description String   @default("")
+  imageUrl    String   @default("") @map("image_url")
+  imageAlt    String   @default("") @map("image_alt")
+  /// null = standard drop-in price
+  priceLkr    Int?     @map("price_lkr")
+  /// 'open' | 'few' | 'full' | 'cancelled' (CHECK in SQL)
+  status      String   @default("open")
+  published   Boolean  @default(true)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  style   ClassStyle? @relation(fields: [styleId], references: [id], onDelete: SetNull)
+  teacher Person?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@index([eventDate])
+  @@index([styleId])
+  @@index([teacherId])
+  @@map("class_events")
+}
+
+/// Days the studio is closed.
+model ClassClosure {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  closedOn  DateTime @unique @map("closed_on") @db.Date
+  reason    String   @default("")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("class_closures")
+}
+
+model PriceItem {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  priceLkr    Int      @map("price_lkr")
+  unit        String   @default("per class")
+  description String   @default("")
+  featured    Boolean  @default(false)
+  published   Boolean  @default(true)
+  sort        Int      @default(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("price_items")
+}
+
+// ============================================================ Retreats
+
+/// Single row (id = 1).
+model RetreatSettings {
+  id             Int      @id @default(1)
+  included       String[] @default([])
+  notIncluded    String[] @default([]) @map("not_included")
+  roomFacts      String[] @default([]) @map("room_facts")
+  whatToBring    String[] @default([]) @map("what_to_bring")
+  dietaryNote    String   @default("") @map("dietary_note")
+  meetingPoint   String   @default("Maligawila temple") @map("meeting_point")
+  directionsUrl  String   @default("") @map("directions_url")
+  mapQuery       String   @default("Maligawila Buddha Statue, Sri Lanka") @map("map_query")
+  deposit        String   @default("")
+  payment        String   @default("")
+  cancellation   String   @default("")
+  seoTitle       String   @default("") @map("seo_title")
+  seoDescription String   @default("") @map("seo_description")
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("retreat_settings")
+}
+
+/// Retreat types.
+model RetreatProgram {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug         String   @unique
+  name         String
+  summary      String   @default("")
+  days         Int      @default(4)
+  nights       Int?
+  groupSizeMax Int?     @map("group_size_max")
+  priceUsd     Int      @default(250) @map("price_usd")
+  priceNote    String   @default("all inclusive") @map("price_note")
+  location     String   @default("Avadiya, Maligawila")
+  guide        String   @default("")
+  offer        String   @default("")
+  maxGuests    Int      @default(8) @map("max_guests")
+  published    Boolean  @default(true)
+  sort         Int      @default(0)
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  dates     RetreatDate[]
+  itinerary RetreatItineraryDay[]
+
+  @@map("retreat_programs")
+}
+
+/// Scheduled dates. Empty values fall back to the retreat type's.
+model RetreatDate {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  programId String   @map("program_id") @db.Uuid
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  priceUsd  Int?     @map("price_usd")
+  priceNote String   @default("") @map("price_note")
+  /// 'open' | 'few' | 'full' (CHECK in SQL)
+  status    String   @default("open")
+  spotsLeft Int?     @map("spots_left")
+  offer     String   @default("")
+  guide     String   @default("")
+  summary   String   @default("")
+  location  String   @default("")
+  maxGuests Int?     @map("max_guests")
+  published Boolean  @default(true)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  program RetreatProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId, startDate])
+  @@map("retreat_dates")
+}
+
+/// Day by day.
+model RetreatItineraryDay {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  programId String   @map("program_id") @db.Uuid
+  dayLabel  String   @map("day_label")
+  title     String
+  text      String   @default("")
+  published Boolean  @default(true)
+  sort      Int      @default(0)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  program RetreatProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId, sort])
+  @@map("retreat_itinerary")
+}
+
+// ============================================================ Donate
+
+/// Single row (id = 1).
+model DonateSettings {
+  id                Int      @id @default(1)
+  bankAccountName   String   @default("") @map("bank_account_name")
+  bankName          String   @default("") @map("bank_name")
+  bankBranch        String   @default("") @map("bank_branch")
+  bankAccountNumber String   @default("") @map("bank_account_number")
+  bankNote          String   @default("") @map("bank_note")
+  giftPresets       Int[]    @default([1000, 2500, 5000, 10000]) @map("gift_presets")
+  minGiftLkr        Int      @default(100) @map("min_gift_lkr")
+  shareMessage      String   @default("") @map("share_message")
+  seoTitle          String   @default("") @map("seo_title")
+  seoDescription    String   @default("") @map("seo_description")
+  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("donate_settings")
+}
+
+model DonationCampaign {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug          String    @unique
+  title         String
+  category      String    @default("")
+  summary       String    @default("")
+  imageUrl      String    @default("") @map("image_url")
+  imageAlt      String    @default("") @map("image_alt")
+  imagePosition String    @default("") @map("image_position")
+  goalLkr       Int       @map("goal_lkr")
+  /// 'active' takes gifts, 'upcoming' has no Donate button, 'completed' shows the outcome (CHECK in SQL)
+  status        String    @default("active")
+  startDate     DateTime? @map("start_date") @db.Date
+  endDate       DateTime? @map("end_date") @db.Date
+  location      String    @default("")
+  /// [{ "amount_lkr": 1000, "label": "one native sapling and a year of care" }, ...]
+  impacts       Json      @default("[]")
+  outcome       String    @default("")
+  published     Boolean   @default(true)
+  sort          Int       @default(0)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  donations Donation[]
+
+  @@map("donation_campaigns")
+}
+
+/// Recorded gifts. Admins only: they hold donor names. The public page gets totals from campaign_totals().
+model Donation {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  campaignId String   @map("campaign_id") @db.Uuid
+  amountLkr  Int      @map("amount_lkr")
+  /// Usually 1. More for one entry that covers several people (e.g. a collection box).
+  donors     Int      @default(1)
+  receivedOn DateTime @default(dbgenerated("CURRENT_DATE")) @map("received_on") @db.Date
+  donorName  String   @default("") @map("donor_name")
+  /// 'bank' | 'cash' | 'whatsapp' | 'online' | 'other' (CHECK in SQL)
+  method     String   @default("bank")
+  reference  String   @default("")
+  /// Only confirmed gifts count towards the campaign total.
+  confirmed  Boolean  @default(true)
+  note       String   @default("")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  // Restrict: a campaign with recorded gifts can't be deleted by accident (hide it instead).
+  campaign DonationCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+
+  @@index([campaignId], map: "donations_campaign_idx")
+  @@map("donations")
+}

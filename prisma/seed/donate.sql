@@ -1,5 +1,5 @@
 -- Donate page: today's website content, copied from data/campaigns.ts, data/faq.ts, data/site.ts
--- and app/donate/page.tsx. Run once after migrations/0003_donate_cms.sql.
+-- and app/donate/page.tsx. Run with `yarn db:seed` after `yarn db:migrate`.
 -- Safe to re-run: it clears the Donate rows first, INCLUDING RECORDED GIFTS.
 -- The campaigns are the sample campaigns from data/campaigns.ts: replace them in the CMS.
 -- Each campaign's current total is entered as one "opening total" gift, so the progress bars

@@ -1,5 +1,5 @@
 -- Ella Classes page: today's website content, copied from data/*.ts.
--- Run once after migrations/0001_ella_cms.sql. Safe to re-run: it clears the Ella rows first.
+-- Run with `yarn db:seed` after `yarn db:migrate`. Safe to re-run: it clears the Ella rows first.
 -- Photos point at the images already in /public, so nothing needs uploading to start.
 
 begin;

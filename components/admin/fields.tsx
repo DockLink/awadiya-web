@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { browserClient } from "@/lib/supabase/browser";
-import { MEDIA_BUCKET } from "@/lib/supabase/env";
+import { uploadMedia } from "@/app/admin/actions";
 import { DAYS } from "@/lib/cms/ella-types";
 
 export type Values = Record<string, unknown>;
@@ -149,12 +148,15 @@ function ImageInput({ field, value, onChange, error }: { field: Extract<Field, {
     if (file.size > MAX_MB * 1024 * 1024) return setUploadError(`This photo is over ${MAX_MB} MB. Please use a smaller one.`);
     setBusy(true);
     try {
-      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const path = `${field.folder}/${crypto.randomUUID()}.${ext}`;
-      const storage = browserClient().storage.from(MEDIA_BUCKET);
-      const { error: err } = await storage.upload(path, file, { cacheControl: "31536000", contentType: file.type });
-      if (err) throw err;
-      onChange(storage.getPublicUrl(path).data.publicUrl);
+      const formData = new FormData();
+      formData.set("file", file);
+      formData.set("folder", field.folder);
+      const res = await uploadMedia(formData);
+      if (!res.ok) {
+        setUploadError(res.error);
+        return;
+      }
+      onChange(res.url);
     } catch (e) {
       console.error(e);
       setUploadError("Upload failed. Check your connection and try again.");

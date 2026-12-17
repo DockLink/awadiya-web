@@ -1,6 +1,6 @@
 /**
  * Ella content from the files in data/. Used when Supabase isn't configured or can't be reached,
- * so the page never shows empty. Keep in step with supabase/seed/ella.sql.
+ * so the page never shows empty. Keep in step with prisma/seed/ella.sql.
  */
 import { site } from "@/data/site";
 import { classBookingDaysAhead, classStyles, ellaGuide, ellaPrices, facilities, paymentMethods, walkInsWelcome, walkingDirections, whatToBring } from "@/data/ella";

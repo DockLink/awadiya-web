@@ -1,5 +1,5 @@
 -- Retreats page: today's website content, copied from data/retreats.ts, data/retreat.ts, data/faq.ts
--- and components/retreats/Sections.tsx. Run once after migrations/0002_retreats_cms.sql.
+-- and components/retreats/Sections.tsx. Run with `yarn db:seed` after `yarn db:migrate`.
 -- Safe to re-run: it clears the Retreats rows first. Photos point at images already in /public.
 
 begin;

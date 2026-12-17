@@ -13,15 +13,17 @@ Until Supabase is connected, the pages keep showing the content from `data/*.ts`
 ## 1. Create the Supabase project (once)
 
 1. Create a project at https://supabase.com (region: Singapore or Mumbai is closest to Sri Lanka).
-2. **SQL Editor → New query**: paste and run these, in order:
-   1. `supabase/migrations/0001_ella_cms.sql`
-   2. `supabase/migrations/0002_retreats_cms.sql`
-   3. `supabase/migrations/0003_donate_cms.sql`
-   4. `supabase/seed/ella.sql`
-   5. `supabase/seed/retreats.sql`
-   6. `supabase/seed/donate.sql`
+2. **Project Settings → Database → Connect**: copy the two pooler connection strings into `.env` (see `.env.example`):
+   - `DATABASE_URL`: transaction pooler, port 6543, with `?pgbouncer=true` (the app)
+   - `DIRECT_URL`: session pooler, port 5432 (migrations)
+3. Create the database and fill in today's content:
 
-   The seed files copy today's content in. Running a seed file again resets that page to the original content (and deletes edits made in the CMS). **Don't re-run `seed/donate.sql` once real gifts are recorded: it deletes them.**
+   ```sh
+   yarn db:migrate   # tables, Row Level Security, photo bucket, campaign totals (prisma/migrations)
+   yarn db:seed      # today's content (prisma/seed/*.sql), only for pages that are still empty
+   ```
+
+   `yarn db:seed --force` resets every page to the original content and deletes edits made in the CMS. **Don't use `--force` once real gifts are recorded: it deletes them.**
 4. **Project Settings → API**: copy the Project URL and the anon / publishable key into `.env.local` (see `.env.example`):
 
    ```
@@ -33,13 +35,17 @@ Until Supabase is connected, the pages keep showing the content from `data/*.ts`
 
 ## 2. Add an admin
 
-1. Supabase → **Authentication → Users → Add user**: enter the email and a password, and tick "Auto confirm".
-2. SQL Editor:
+1. Put the account in `.env`:
 
-   ```sql
-   insert into public.admins (user_id, email)
-   select id, email from auth.users where email = 'name@example.com';
    ```
+   ADMIN_EMAIL=name@example.com
+   ADMIN_PASSWORD=at-least-8-characters
+   ```
+
+2. `yarn db:seed:admin`: creates the Supabase user (already confirmed) and adds it to `public.admins`. Safe to re-run; `--reset-password` sets an existing user's password to `ADMIN_PASSWORD`. You can remove `ADMIN_PASSWORD` from `.env` afterwards.
+
+   For more admins, change `ADMIN_EMAIL` / `ADMIN_PASSWORD` and run it again, or by hand: add the user in **Authentication → Users** and run
+   `insert into public.admins (user_id, email) select id, email from auth.users where email = 'name@example.com';`
 
 3. Sign in at `/admin/login`.
 
@@ -125,12 +131,26 @@ Right now `open-next.config.ts` uses `staticAssetsIncrementalCache`: pages are f
 4. Add the two `NEXT_PUBLIC_SUPABASE_*` values to `.env.local` (or `.env.production`) on the machine that runs `yarn deploy`: they are built into the site.
 5. Deploy, edit something in `/admin/ella`, and check the live page shows it.
 
-## 5. Files
+## 5. Changing the database
+
+Always through Prisma, never by hand in the SQL Editor:
+
+1. Edit `prisma/schema.prisma`.
+2. `mkdir prisma/migrations/0002_<what-changed>` and `yarn -s db:migrate:new > prisma/migrations/0002_<what-changed>/migration.sql`
+   (it writes the SQL that turns the live database into the schema).
+3. A new table needs Row Level Security, grants and the `updated_at` trigger: append them to that `migration.sql`, copying the pattern in `0001_init`.
+4. `yarn db:migrate`, then `yarn db:generate` (also runs on `yarn install`).
+
+`yarn db:status` shows which migrations are applied; `yarn db:studio` opens a data browser.
+
+## 6. Files
 
 | File | What it does |
 |---|---|
-| `supabase/migrations/0001_ella_cms.sql`, `0002_retreats_cms.sql`, `0003_donate_cms.sql` | Tables, Row Level Security, photo bucket, campaign totals |
-| `supabase/seed/ella.sql`, `retreats.sql`, `donate.sql` | Today's content |
+| `prisma/schema.prisma` | The database tables (Prisma) |
+| `prisma/migrations/*/migration.sql` | Applied by `yarn db:migrate`: tables, plus the CHECK constraints, Row Level Security, grants, triggers, functions and photo bucket that Prisma can't describe |
+| `prisma/seed/ella.sql`, `retreats.sql`, `donate.sql`, `prisma/seed.mts` | Today's content (`yarn db:seed`) |
+| `prisma.config.ts`, `lib/db.ts` | Prisma setup; `db` is a server-only Prisma client (bypasses Row Level Security) |
 | `lib/cms/ella.ts`, `lib/cms/retreats.ts`, `lib/cms/donate.ts` | Read each page's content (cached, tags `ella` / `retreats` / `donate`); fall back to `data/*.ts` |
 | `lib/cms/*-fallback.ts`, `lib/cms/*-types.ts` | Fallback content and content types |
 | `lib/retreats.ts` | `getUpcomingRetreats()` for Home, Ella, Contact and booking, now from the CMS |
