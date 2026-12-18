@@ -4,16 +4,17 @@
  *
  * A booking is a request, not a payment: the team confirms by WhatsApp or email.
  */
-import type { ImageSrc } from "@/lib/cms/ella-types";
+import type { Day, ImageSrc } from "@/lib/cms/ella-types";
+import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-time";
 
 export type Currency = "USD" | "LKR";
 
 export type Bookable = {
-  /** "retreat:<id>" or "class:<style id>". Used in the /book URL. */
+  /** "retreat:<date id>" or "class:<timetable class id>". Used in the /book URL. */
   id: string;
   kind: "retreat" | "class";
   title: string;
-  /** Eyebrow above the title, e.g. "17–20 Dec 2026" or "Every day · 9:00 am – 8:00 pm". */
+  /** Eyebrow above the title, e.g. "17–20 Dec 2026" or "9:00 – 10:30 am". */
   when: string;
   /** Tab the card is listed under, e.g. "December 2026". */
   group: string;
@@ -32,8 +33,19 @@ export type Bookable = {
   spotsLeft?: number;
   offer?: string;
   maxGuests: number;
-  /** Retreats have fixed dates; classes ask the guest to pick a day. */
-  dates: { mode: "fixed"; start: string; end: string } | { mode: "pick"; daysAhead: number; /** Days the shala is closed (YYYY-MM-DD). */ closed?: string[] };
+  /** Retreats have fixed dates; a class runs at a set time on some weekdays, and the guest picks the day. */
+  dates:
+    | { mode: "fixed"; start: string; end: string }
+    | {
+        mode: "weekly";
+        days: Day[];
+        /** "HH:MM", Sri Lanka time */
+        time: string;
+        durationMin: number;
+        daysAhead: number;
+        /** Days the shala is closed (YYYY-MM-DD). */
+        closed?: string[];
+      };
 };
 
 export const formatMoney = (n: number, currency: Currency) => `${currency} ${n.toLocaleString("en-US")}`;
@@ -57,11 +69,22 @@ export function upcomingDays(today: string, count: number) {
   return Array.from({ length: count }, (_, i) => addDays(today, i));
 }
 
-/** The first day from today that isn't a closure, for a class's default day. */
-export function firstOpenDay(today: string | null, item: Bookable | undefined) {
-  if (!today || item?.dates.mode !== "pick") return today;
-  const closed = item.dates.closed ?? [];
-  return upcomingDays(today, item.dates.daysAhead + 1).find((d) => !closed.includes(d)) ?? today;
+/** True when a weekly class runs on this date: one of its weekdays, and the shala isn't closed. */
+export function classRunsOn(item: Bookable, date: string) {
+  if (item.dates.mode !== "weekly") return false;
+  return item.dates.days.includes(weekdayOf(date)) && !(item.dates.closed ?? []).includes(date);
+}
+
+/** True when the class on `date` has already started (Sri Lanka time). */
+export function classStarted(item: Bookable, date: string, now: { date: string; minutes: number }) {
+  if (item.dates.mode !== "weekly") return false;
+  return date < now.date || (date === now.date && toMinutes(item.dates.time) <= now.minutes);
+}
+
+/** The next day a class can still be booked, for its default day. */
+export function firstOpenDay(now: { date: string; minutes: number } | null, item: Bookable | undefined) {
+  if (!now || item?.dates.mode !== "weekly") return null;
+  return upcomingDays(now.date, item.dates.daysAhead + 1).find((d) => classRunsOn(item, d) && !classStarted(item, d, now)) ?? null;
 }
 
 /** "Wed 16 Dec" */
@@ -89,8 +112,8 @@ export const MAX_BOOKING_MESSAGE = 2000;
 
 export const BOOKING_EXPERIENCE = ["New to yoga", "Practise sometimes", "Practise regularly", "Mixed group"] as const;
 
-/** Errors for the "Your booking" step. `today` is only checked when given (client side). */
-export function validateSelection(v: BookingValues, item: Bookable | undefined, today?: string) {
+/** Errors for the "Your booking" step. Dates are only checked against `now` when it is given. */
+export function validateSelection(v: BookingValues, item: Bookable | undefined, now?: { date: string; minutes: number }) {
   const errors: Partial<Record<BookingField, string>> = {};
   if (!item) {
     errors.item = "Please choose what you’d like to book.";
@@ -100,11 +123,13 @@ export function validateSelection(v: BookingValues, item: Bookable | undefined, 
   const guests = Number(v.guests);
   if (!Number.isInteger(guests) || guests < 1) errors.guests = "Please choose how many of you are coming.";
   else if (guests > item.maxGuests) errors.guests = `For more than ${item.maxGuests} guests, please message us on WhatsApp.`;
-  if (item.dates.mode === "pick") {
+  if (item.dates.mode === "weekly") {
     const date = v.date ?? "";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = "Please choose a day.";
-    else if (today && (date < today || date > addDays(today, item.dates.daysAhead))) errors.date = "Please choose one of the days shown.";
     else if (item.dates.closed?.includes(date)) errors.date = "The shala is closed that day. Please choose another day.";
+    else if (!classRunsOn(item, date)) errors.date = `${item.title} doesn’t run on that day. Please choose another class or day.`;
+    else if (now && date > addDays(now.date, item.dates.daysAhead)) errors.date = "Please choose one of the days shown.";
+    else if (now && classStarted(item, date, now)) errors.date = "That class has already started. Please choose a later class.";
   }
   if (v.experience && !(BOOKING_EXPERIENCE as readonly string[]).includes(v.experience)) errors.experience = "Please choose one of the options.";
   return errors;
@@ -127,10 +152,18 @@ export function validateDetails(v: BookingValues) {
   return errors;
 }
 
-/** What the guest is booking, in words: "Awakening Retreat, 17–20 Dec 2026" */
+/** What the guest is booking, in words: "Awakening Retreat, 17–20 Dec 2026" or "Vinyasa, Monday 21 December 2026 at 9:00 am" */
 export function describeBooking(item: Bookable, v: BookingValues) {
-  const when = item.dates.mode === "pick" && v.date ? formatDay(v.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : item.when;
-  return `${item.title}, ${when}`;
+  if (item.dates.mode === "weekly" && v.date) {
+    return `${item.title}, ${formatDay(v.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} at ${formatTime(item.dates.time)}`;
+  }
+  return `${item.title}, ${item.when}`;
+}
+
+/** "Mon 21 Dec · 9:00 – 10:30 am" for a class on a date. */
+export function classWhen(item: Bookable, date: string) {
+  if (item.dates.mode !== "weekly") return item.when;
+  return `${formatDay(date)} · ${formatTimeRange(item.dates.time, item.dates.durationMin)}`;
 }
 
 /** Plain-text summary for the email and the WhatsApp fallback. */

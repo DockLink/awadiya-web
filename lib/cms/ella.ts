@@ -86,6 +86,7 @@ async function loadFromSupabase(today: string): Promise<EllaContent> {
   const styleRows = (styles.data ?? []) as StyleRow[];
   const personRows = (people.data ?? []) as PersonRow[];
   const styleName = new Map(styleRows.map((s) => [s.id, s.name]));
+  const styleBookable = new Map(styleRows.map((s) => [s.id, s.bookable]));
   const personName = new Map(personRows.map((p) => [p.id, p.name]));
   const listRows = (lists.data ?? []) as { id: string; list_key: string; title: string; text: string }[];
 
@@ -135,6 +136,7 @@ async function loadFromSupabase(today: string): Promise<EllaContent> {
         durationMin: s.duration_min,
         level: s.level as Level,
         teacher: s.teacher_id ? personName.get(s.teacher_id) : undefined,
+        bookable: styleBookable.get(s.style_id) ?? false,
       })),
     events: ((events.data ?? []) as EventRow[]).map(
       (e): ClassEvent => ({

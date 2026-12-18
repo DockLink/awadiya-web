@@ -1,6 +1,7 @@
 import { getEllaContent } from "@/lib/cms/ella";
 import { getRetreatContent } from "@/lib/cms/retreats";
 import { dayCount, formatDateRange } from "@/lib/format";
+import { formatTimeRange } from "@/lib/class-time";
 import type { Bookable } from "@/lib/booking";
 import shalaView from "@/public/images/ella/shala-view.jpg";
 import shalaMats from "@/public/images/ella/shala-mats.jpg";
@@ -37,34 +38,41 @@ export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
   });
 }
 
-/** Ella drop-in classes, one card per bookable style. Content from the CMS (lib/cms/ella.ts). */
+/**
+ * Ella drop-in classes: one per weekly timetable class whose class type can be booked online.
+ * Guests choose a day it runs; content from the CMS (lib/cms/ella.ts).
+ */
 export async function getClassBookables(): Promise<Bookable[]> {
-  const { styles, settings, closures } = await getEllaContent();
+  const { sessions, styles, settings, closures } = await getEllaContent();
   const closed = closures.map((c) => c.date);
-  return styles
-    .filter((s) => s.bookable)
-    .map((s) => ({
-      id: `class:${s.slug}`,
-      kind: "class",
-      title: /^sound/i.test(s.name) ? "Sound journey" : /yoga$/i.test(s.name) ? s.name : `${s.name} yoga`,
-      when: `Every day · ${settings.openHours}`,
-      group: "Ella classes",
-      guide: settings.guideText,
-      summary: s.description,
-      meta: `Drop-in · All levels · ${settings.addressLine}`,
-      images: [
-        ...(s.image ? [{ src: s.image, alt: s.imageAlt || s.name }] : []),
-        { src: shalaView, alt: "The thatched shala opening onto green hills" },
-        { src: shalaMats, alt: "Mats laid out in the open-air shala" },
-      ],
-      price: settings.dropInPriceLkr,
-      currency: "LKR",
-      unit: "per class",
-      priceNote: "mats and props included",
-      status: "open",
-      maxGuests: settings.maxGuests,
-      dates: { mode: "pick", daysAhead: settings.bookingDaysAhead, closed },
-    }));
+  const styleBy = new Map(styles.map((s) => [s.name, s]));
+  return sessions
+    .filter((c) => c.bookable)
+    .map((c) => {
+      const style = styleBy.get(c.style);
+      return {
+        id: `class:${c.id}`,
+        kind: "class",
+        title: c.name,
+        when: formatTimeRange(c.time, c.durationMin),
+        group: "Ella classes",
+        guide: c.teacher ?? settings.guideText,
+        summary: style?.description ?? "",
+        meta: [`${c.durationMin} min`, c.level, c.teacher && `with ${c.teacher}`].filter(Boolean).join(" · "),
+        images: [
+          ...(style?.image ? [{ src: style.image, alt: style.imageAlt || c.name }] : []),
+          { src: shalaView, alt: "The thatched shala opening onto green hills" },
+          { src: shalaMats, alt: "Mats laid out in the open-air shala" },
+        ],
+        price: settings.dropInPriceLkr,
+        currency: "LKR",
+        unit: "per class",
+        priceNote: "mats and props included",
+        status: "open",
+        maxGuests: settings.maxGuests,
+        dates: { mode: "weekly", days: c.days, time: c.time, durationMin: c.durationMin, daysAhead: settings.bookingDaysAhead, closed },
+      } satisfies Bookable;
+    });
 }
 
 export async function getAllBookables(): Promise<Bookable[]> {

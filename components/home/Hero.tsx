@@ -38,7 +38,7 @@ export async function Hero() {
             <p className="text-xs font-medium uppercase tracking-[0.3em] text-white/80">{site.tagline}</p>
             <h1 id="hero-title" className="mt-5 text-[2.75rem] leading-[1.03] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:text-6xl lg:text-[4.6rem]">
               Yoga in the hills of Ella.
-              <br className="hidden sm:block" /> <em className="font-normal italic text-[#f3e3c8]">Stillness in the wild south.</em>
+              <br className="hidden sm:block" /> <em className="font-normal italic text-[#f3e3c8]">Stillness in the wild jungle.</em>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85 sm:text-xl">
               Daily classes at 1 World Yoga in Ella and off-grid retreats at Avadiya, Sri Lanka.

@@ -4,7 +4,8 @@ import hatha from "@/public/images/ella/style-hatha.jpg";
 import vinyasa from "@/public/images/ella/style-vinyasa.jpg";
 import yin from "@/public/images/ella/style-yin.jpg";
 import sivananda from "@/public/images/ella/style-sivananda.jpg";
-import sound from "@/public/images/ella/style-sound.jpg";
+import teaching from "@/public/images/ella/teaching.jpg";
+import savasana from "@/public/images/ella/shala-savasana.jpg";
 
 /** Prices shown on the Ella page. Add class packs or private sessions here when confirmed. */
 export type PriceItem = {
@@ -20,7 +21,7 @@ export const ellaPrices: PriceItem[] = [
     name: "Drop-in class",
     priceLkr: site.prices.ellaDropInLkr,
     unit: "per class",
-    description: "Any class on the schedule. Mats and props included.",
+    description: "Any class on the timetable. Mats and props included.",
     featured: true,
   },
 ];
@@ -43,7 +44,7 @@ export const whatToBring = [
   "Nothing else: mats and props are provided",
 ];
 
-/** Class styles. Shown on the Ella page and as bookable classes. Every class is the drop-in price. */
+/** Class types, shown under "What we teach". Each timetable class belongs to one. Every class is the drop-in price. */
 export type ClassStyleInfo = { id: string; name: string; text: string; img: StaticImageData; alt: string };
 
 export const classStyles: ClassStyleInfo[] = [
@@ -51,7 +52,8 @@ export const classStyles: ClassStyleInfo[] = [
   { id: "vinyasa", name: "Vinyasa", text: "Breath-led flowing sequences that build heat, strength and focus.", img: vinyasa, alt: "Dancer pose against the green hills" },
   { id: "yin", name: "Yin", text: "Long, quiet holds that soften deep tissue and calm the mind.", img: yin, alt: "Students resting in a long forward fold" },
   { id: "sivananda", name: "Sivananda", text: "The classical sequence: sun salutations, twelve postures, relaxation.", img: sivananda, alt: "A teacher guiding students in shoulder stand" },
-  { id: "sound", name: "Sound journeys", text: "Lie back and let the sound of singing bowls wash over you.", img: sound, alt: "A sound journey with singing bowls, guests resting on mats" },
+  { id: "authentic", name: "Authentic Yoga", text: "A traditional, well-rounded practice of postures, breath and relaxation.", img: teaching, alt: "A teacher guiding a student into a posture" },
+  { id: "slow-flow", name: "Slow Flow", text: "Gentle, unhurried movement with the breath. A soft way to end the day.", img: savasana, alt: "Students resting in savasana at the end of class" },
 ];
 
 /** Who teaches at the shala, shown as "Guided by …" on the class booking cards. */

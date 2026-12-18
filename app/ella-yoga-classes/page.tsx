@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { site } from "@/data/site";
 import { formatLkr } from "@/lib/format";
+import { startTimes } from "@/lib/class-time";
 import { waLink } from "@/lib/whatsapp";
 import { getEllaContent } from "@/lib/cms/ella";
 import { Button } from "@/components/ui/Button";
@@ -43,10 +44,11 @@ export default async function Page() {
   const content = await getEllaContent();
   const { sections: s, settings } = content;
   const hero = s.hero;
+  const times = startTimes(content.sessions);
 
   const nav = [
-    { id: "book", label: "Book", show: s.book.visible },
     { id: "schedule", label: "Timetable", show: s.schedule.visible && content.sessions.length > 0 },
+    { id: "book", label: "Book", show: s.book.visible },
     { id: "special", label: "Special classes", show: s.events.visible && content.events.length > 0 },
     { id: "styles", label: "Classes", show: s.styles.visible && content.styles.length > 0 },
     { id: "prices", label: "Prices", show: s.prices.visible && content.prices.length > 0 },
@@ -67,6 +69,11 @@ export default async function Page() {
         actions={
           <>
             <Button href="#book">Book a class</Button>
+            {times.length > 0 && s.schedule.visible && (
+              <Button href="#schedule" variant="outline-light" className="backdrop-blur-sm">
+                See the timetable
+              </Button>
+            )}
             <Button href={waLink(hero.message || "Hi, I'd like to join a class on ")} variant="outline-light" className="backdrop-blur-sm">
               <WhatsAppIcon /> Message us
             </Button>
@@ -74,8 +81,8 @@ export default async function Page() {
         }
         aside={
           <div className="hidden w-72 rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-md lg:block">
-            <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-white/70">Open daily</p>
-            <p className="mt-2 font-serif text-3xl leading-tight">{settings.openHours}</p>
+            <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-white/70">{times.length ? "Classes every day" : "Open daily"}</p>
+            <p className="mt-2 font-serif text-3xl leading-tight">{times.length ? times.join(" · ") : settings.openHours}</p>
             <p className="mt-1 text-sm text-white/80">{settings.addressLine}</p>
             <p className="mt-4 border-t border-white/15 pt-4 text-sm text-white/85">
               Drop-in <span className="font-sans text-xl font-semibold text-white">{formatLkr(settings.dropInPriceLkr)}</span>
@@ -87,8 +94,9 @@ export default async function Page() {
       {s.reviews.visible && <GoogleReviews listing="ella" title={s.reviews.title} />}
       <QuickFacts content={content} />
       <SectionNav items={nav} label="On this page" />
-      {s.book.visible && <BookingList kind="class" id="book" eyebrow={s.book.eyebrow} title={s.book.title} intro={s.book.intro || undefined} />}
+      {/* The timetable first, so guests see the week; then one booking card per class time. */}
       <Schedule content={content} />
+      {s.book.visible && <BookingList kind="class" id="book" flushTop eyebrow={s.book.eyebrow} title={s.book.title} intro={s.book.intro || undefined} />}
       <SpecialClasses content={content} />
       <ClassStyles content={content} />
       <Prices content={content} />

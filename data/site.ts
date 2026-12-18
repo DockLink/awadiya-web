@@ -24,7 +24,7 @@ export const site = {
       street: "Wellawaya Road",
       locality: "Ella",
       country: "LK",
-      hours: "Open daily, 9:00 am – 8:00 pm",
+      hours: "Classes daily at 9 am, 4 pm & 6:30 pm",
       directions: "https://www.google.com/maps/search/?api=1&query=V2FX%2BP3%20Ella%2C%20Sri%20Lanka",
     },
     retreat: {

@@ -63,7 +63,7 @@ export function Header() {
             atTop ? "h-20" : "h-16"
           }`}
         >
-          <Link href="/" aria-label={`${site.name}, home`} className="shrink-0">
+          <Link href="/" aria-label={`${site.name} and ${site.locations.ella.name}, home`} className="shrink-0">
             <Logo />
           </Link>
 

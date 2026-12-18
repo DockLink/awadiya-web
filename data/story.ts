@@ -17,7 +17,7 @@ export const story = [
 export const milestones: { year?: string; title: string; text: string }[] = [
   { title: "Hosting travellers", text: "Years of welcoming yoga practitioners and wellness seekers in Sri Lanka." },
   { title: "1 World Yoga, Ella", text: "An open-air shala for daily classes and sound journeys becomes a much-loved part of Ella." },
-  { title: "Avadiya, Maligawila", text: "An off-grid retreat and eco-village in the jungle of the deep south." },
+  { title: "Avadiya, Maligawila", text: "An off-grid retreat and eco-village in the jungle of Maligawila." },
   { year: "January 2027", title: "Ravana Falls", text: "The next Avadiya space, opening near Ravana Falls." },
 ];
 

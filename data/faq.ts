@@ -8,7 +8,7 @@ export const homeFaq: FaqItem[] = [
   },
   {
     q: "How much is a yoga class in Ella?",
-    a: "A drop-in class at 1 World Yoga Ella is LKR 3,500 per session. The shala is on Wellawaya Road, open daily from 9:00 am to 8:00 pm.",
+    a: "A drop-in class at 1 World Yoga Ella is LKR 3,500. Classes run every day at 9:00 am, 4:00 pm and 6:30 pm on Wellawaya Road. Practising more often? Ask us about class passes for a discount on the drop-in rate.",
   },
   {
     q: "What is included in the USD 250 retreat?",
@@ -40,7 +40,7 @@ export const ellaFaq: FaqItem[] = [
   },
   {
     q: "How much is a class?",
-    a: "A drop-in class is LKR 3,500. Mats and props are included.",
+    a: "A drop-in class is LKR 3,500, mats and props included. If you'd like to practise more often, ask us about class passes: they give a discount on the drop-in rate.",
   },
   {
     q: "Are yoga mats provided?",
@@ -56,7 +56,7 @@ export const ellaFaq: FaqItem[] = [
   },
   {
     q: "Where is the shala?",
-    a: "On Wellawaya Road in Ella (Google Maps plus code V2FX+P3 Ella). We are open daily from 9:00 am to 8:00 pm.",
+    a: "On Wellawaya Road in Ella (Google Maps plus code V2FX+P3 Ella). Classes run every day at 9:00 am, 4:00 pm and 6:30 pm.",
   },
 ];
 
@@ -64,7 +64,7 @@ export const ellaFaq: FaqItem[] = [
 export const retreatFaq: FaqItem[] = [
   {
     q: "How long is the retreat?",
-    a: "Four days, all inclusive. Upcoming dates are listed under “Choose your dates” on this page.",
+    a: "Our current retreat runs for four days, all inclusive. One-day retreats and longer stays are coming soon. Upcoming dates are listed under “Choose your dates” on this page.",
   },
   {
     q: "What is included in the USD 250?",
@@ -100,7 +100,7 @@ export const contactFaq: FaqItem[] = [
   },
   {
     q: "Can I just walk in for a class?",
-    a: "Classes run daily at 1 World Yoga in Ella, open 9:00 am – 8:00 pm. Message us on WhatsApp and we'll tell you today's class times.",
+    a: "Classes run every day at 1 World Yoga in Ella, at 9:00 am, 4:00 pm and 6:30 pm. The full weekly timetable is on the Ella classes page.",
   },
 ];
 

@@ -10,9 +10,9 @@ import {
   BOOKING_EXPERIENCE,
   bookingSummary,
   bookingTotal,
+  classWhen,
   describeBooking,
   firstOpenDay,
-  formatDay,
   formatMoney,
   MAX_BOOKING_MESSAGE,
   validateDetails,
@@ -25,7 +25,9 @@ import {
 import { waLink } from "@/lib/whatsapp";
 import { placeholderFor } from "@/lib/cms/ella-types";
 import { ArrowRight, Check, WhatsAppIcon } from "@/components/ui/Icons";
-import { DayPicker, GuestStepper, useToday } from "@/components/booking/controls";
+import { GuestStepper, useNow } from "@/components/booking/controls";
+import { ClassFinder } from "@/components/booking/ClassFinder";
+import { nowInSriLanka } from "@/lib/class-time";
 
 const STEPS = [
   { id: "booking", label: "Your booking" },
@@ -71,7 +73,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
   const params = useSearchParams();
   const uid = useId();
   const id = (f: string) => `${uid}-${f}`;
-  const today = useToday();
+  const now = useNow();
   const [state, action, pending] = useActionState<BookingState, FormData>(sendBooking, { status: "idle" });
 
   const bookable = items.filter((i) => i.status !== "full");
@@ -84,14 +86,14 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
   const [experience, setExperience] = useState("");
   const [details, setDetails] = useState({ name: "", phone: "", email: "", message: "" });
   const [errors, setErrors] = useState<Partial<Record<BookingField, string>>>({});
-  const [step, setStep] = useState<StepId>(initialItem ? (initialItem.dates.mode === "pick" && !params.get("date") ? "booking" : "details") : "booking");
+  const [step, setStep] = useState<StepId>(initialItem ? (initialItem.dates.mode === "weekly" && !params.get("date") ? "booking" : "details") : "booking");
   const startedAt = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const movedRef = useRef(false);
 
   const item = items.find((i) => i.id === itemId);
-  // A class with no valid day picked yet defaults to today.
-  const date = item?.dates.mode === "pick" ? pickedDate || firstOpenDay(today, item) || "" : "";
+  // A class with no day picked yet defaults to the next day it can still be booked.
+  const date = item?.dates.mode === "weekly" ? pickedDate || firstOpenDay(now, item) || "" : "";
   const values: BookingValues = { item: itemId, guests: String(guests), date, experience, ...details };
   const index = STEPS.findIndex((s) => s.id === step);
 
@@ -122,7 +124,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
   };
 
   const nextFromBooking = () => {
-    const e = validateSelection(values, item, today ?? undefined);
+    const e = validateSelection(values, item, nowInSriLanka());
     setErrors(e);
     if (Object.keys(e).length === 0) go("details");
   };
@@ -134,7 +136,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
   };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const errs = { ...validateSelection(values, item, today ?? undefined), ...validateDetails(values) };
+    const errs = { ...validateSelection(values, item, nowInSriLanka()), ...validateDetails(values) };
     setErrors(errs);
     if (Object.keys(errs).length) {
       go(Object.keys(errs).some((k) => SELECTION_FIELDS.includes(k as BookingField)) ? "booking" : "details");
@@ -215,21 +217,25 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
               <ItemChooser
                 items={items}
                 value={itemId}
-                onChange={(v) => {
+                date={date}
+                onChange={(v, d) => {
                   setItemId(v);
+                  if (d !== undefined) setPickedDate(d);
                   const next = items.find((i) => i.id === v);
                   if (next) setGuests((g) => Math.min(g, next.maxGuests));
                   setErrors((x) => ({ ...x, item: undefined, date: undefined, guests: undefined }));
                 }}
               />
               {errors.item && <ErrorText>{errors.item}</ErrorText>}
+              {errors.date && !item && <ErrorText>{errors.date}</ErrorText>}
 
               {item && (
                 <div className="mt-8 space-y-6 rounded-2xl bg-white p-5 ring-1 ring-forest/10 sm:p-7">
-                  {item.dates.mode === "pick" ? (
+                  {item.dates.mode === "weekly" ? (
                     <div>
-                      <DayPicker value={date} onChange={(d) => (setPickedDate(d), setErrors((x) => ({ ...x, date: undefined })))} daysAhead={item.dates.daysAhead} closed={item.dates.closed} label="Which day?" />
-                      <p className="mt-2 text-sm text-muted">Classes run every day, {site.locations.ella.hours.replace("Open daily, ", "")}. We&rsquo;ll confirm the class times for your day.</p>
+                      <p className="text-sm font-medium text-forest">Your class</p>
+                      <p className="mt-1 font-serif text-2xl text-ink">{item.title}</p>
+                      <p className="text-sm text-muted">{date ? classWhen(item, date) : "Choose a day and class time above."}</p>
                       {errors.date && <ErrorText>{errors.date}</ErrorText>}
                     </div>
                   ) : (
@@ -391,18 +397,17 @@ function ReviewRow({ label, value, onEdit }: { label: string; value: string; onE
   );
 }
 
-/** Radio-style list of everything bookable, grouped (retreat months, Ella classes). */
-function ItemChooser({ items, value, onChange }: { items: Bookable[]; value: string; onChange: (id: string) => void }) {
-  const groups = [...new Set(items.map((i) => (i.kind === "retreat" ? "Retreats at Avadiya, Maligawila" : "Classes at 1 World Yoga, Ella")))];
+/** Retreats as a radio-style list; Ella classes as a day → class time finder. */
+function ItemChooser({ items, value, date, onChange }: { items: Bookable[]; value: string; date: string; onChange: (id: string, date?: string) => void }) {
+  const retreats = items.filter((i) => i.kind === "retreat");
+  const classes = items.filter((i) => i.kind === "class");
   return (
-    <div className="mt-6 space-y-6">
-      {groups.map((g) => (
-        <fieldset key={g}>
-          <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-moss">{g}</legend>
+    <div className="mt-6 space-y-8">
+      {retreats.length > 0 && (
+        <fieldset>
+          <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-moss">Retreats at Avadiya, Maligawila</legend>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-            {items
-              .filter((i) => (i.kind === "retreat" ? g.startsWith("Retreats") : g.startsWith("Classes")))
-              .map((i) => {
+            {retreats.map((i) => {
                 const selected = i.id === value;
                 const full = i.status === "full";
                 return (
@@ -421,7 +426,7 @@ function ItemChooser({ items, value, onChange }: { items: Bookable[]; value: str
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-ink">{i.title}</span>
-                      <span className="block truncate text-sm text-muted">{i.kind === "retreat" ? i.when : "Any day"}</span>
+                      <span className="block truncate text-sm text-muted">{i.when}</span>
                       <span className="block text-sm font-medium text-forest">
                         {full ? "Fully booked" : `${formatMoney(i.price, i.currency)} ${i.unit}`}
                       </span>
@@ -434,7 +439,15 @@ function ItemChooser({ items, value, onChange }: { items: Bookable[]; value: str
               })}
           </div>
         </fieldset>
-      ))}
+      )}
+      {classes.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-moss">Classes at 1 World Yoga, Ella</p>
+          <div className="mt-3 rounded-2xl bg-white p-5 ring-1 ring-forest/10 sm:p-6">
+            <ClassFinder items={classes} itemId={value} date={date} onChange={(id, d) => onChange(id, d)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -449,7 +462,7 @@ function Summary({ item, guests, date }: { item?: Bookable; guests: number; date
               <Image src={item.images[0].src} alt={item.images[0].alt} fill placeholder={placeholderFor(item.images[0].src)} sizes="(min-width: 1024px) 22rem, 100vw" className="object-cover" />
             </div>
             <div className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-clay">{item.dates.mode === "pick" ? (date ? formatDay(date, { weekday: "long", day: "numeric", month: "long" }) : "Choose a day") : item.when}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-clay">{item.dates.mode === "weekly" ? (date ? classWhen(item, date) : "Choose a day") : item.when}</p>
               <p className="mt-1.5 font-serif text-2xl leading-tight text-forest">{item.title}</p>
               <p className="mt-0.5 text-sm text-muted">{item.meta}</p>
               <dl className="mt-5 space-y-2 border-t border-forest/10 pt-4 text-sm">

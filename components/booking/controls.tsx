@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatDay, todayInSriLankaNow, upcomingDays, type Bookable } from "@/lib/booking";
+import { nowInSriLanka } from "@/lib/class-time";
 import { Minus, Plus } from "@/components/ui/Icons";
 import { placeholderFor } from "@/lib/cms/ella-types";
 
@@ -15,6 +16,24 @@ const noop = () => () => {};
  */
 export function useToday() {
   return useSyncExternalStore(noop, todayInSriLankaNow, () => null);
+}
+
+const everyMinute = (onChange: () => void) => {
+  const t = setInterval(onChange, 60_000);
+  return () => clearInterval(t);
+};
+const nowKey = () => {
+  const n = nowInSriLanka();
+  return `${n.date}|${n.minutes}`;
+};
+/** Sri Lanka date and minutes after midnight, updated each minute; null while prerendering and hydrating. */
+export function useNow() {
+  const key = useSyncExternalStore(everyMinute, nowKey, () => null);
+  return useMemo(() => {
+    if (!key) return null;
+    const [date, minutes] = key.split("|");
+    return { date, minutes: Number(minutes) };
+  }, [key]);
 }
 
 /* ---------- Guests ---------- */
@@ -49,6 +68,7 @@ export function DayPicker({
   onChange,
   daysAhead,
   closed = [],
+  hide,
   label = "Pick a day",
 }: {
   value: string;
@@ -56,6 +76,8 @@ export function DayPicker({
   daysAhead: number;
   /** Days the shala is closed; they are left out. */
   closed?: string[];
+  /** Other days to leave out, e.g. days with no class left to book. */
+  hide?: (d: string) => boolean;
   label?: string;
 }) {
   const today = useToday();
@@ -67,7 +89,7 @@ export function DayPicker({
         {today === null
           ? Array.from({ length: 7 }, (_, i) => <span key={i} className="h-[4.25rem] w-16 shrink-0 animate-pulse rounded-xl bg-stone" />)
           : days.map((d, i) => {
-              if (closed.includes(d)) return null;
+              if (closed.includes(d) || hide?.(d)) return null;
               const selected = d === value;
               return (
                 <button
