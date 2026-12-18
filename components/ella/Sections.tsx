@@ -11,7 +11,8 @@ import { ArrowRight, Leaf, MapPin, WhatsAppIcon } from "@/components/ui/Icons";
 import { MapFacade } from "@/components/shared/MapFacade";
 import { PhotoGallery, type Photo } from "@/components/shared/PhotoGallery";
 import { Steps } from "@/components/shared/Steps";
-import { ScheduleTabs } from "@/components/ella/ScheduleTabs";
+import { WeeklyTimetable } from "@/components/ella/WeeklyTimetable";
+import { startTimes } from "@/lib/class-time";
 import shalaMats from "@/public/images/ella/shala-mats.jpg";
 
 /* All content arrives from lib/cms/ella.ts (Supabase, or data/*.ts as a fallback). */
@@ -54,7 +55,7 @@ export function Schedule({ content }: Props) {
           id="schedule-title"
           eyebrow={s.eyebrow || undefined}
           title={s.title}
-          intro={[`Open every day, ${settings.openHours}.`, s.intro].filter(Boolean).join(" ")}
+          intro={s.intro || undefined}
         />
         {soon.length > 0 && (
           <div role="note" className="mt-8 rounded-2xl border border-clay/30 bg-clay/5 p-5 text-forest">
@@ -70,7 +71,11 @@ export function Schedule({ content }: Props) {
           </div>
         )}
         <div className="mt-10">
-          <ScheduleTabs slots={sessions} />
+          <WeeklyTimetable slots={sessions} />
+        </div>
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Button href="#book">Book a class</Button>
+          <p className="text-sm text-muted">Drop-ins welcome · {formatLkr(settings.dropInPriceLkr)} per class</p>
         </div>
       </Container>
     </section>
@@ -154,6 +159,7 @@ export function ClassStyles({ content }: Props) {
 export function Prices({ content }: Props) {
   const s = content.sections.prices;
   const { prices, settings } = content;
+  const passes = content.sections.passes;
   if (!s.visible || prices.length === 0) return null;
   return (
     <section id="prices" aria-labelledby="prices-title" className="scroll-mt-32 py-20 sm:py-24">
@@ -175,6 +181,18 @@ export function Prices({ content }: Props) {
               </Button>
             </div>
           ))}
+          {passes.visible && passes.title && (
+            <div className="reveal flex flex-wrap items-center justify-between gap-6 rounded-2xl border border-dashed border-forest/25 p-7 sm:p-8">
+              <div className="max-w-sm">
+                {passes.eyebrow && <p className="text-sm font-medium uppercase tracking-[0.18em] text-moss">{passes.eyebrow}</p>}
+                <p className="mt-2 font-serif text-3xl leading-tight text-forest">{passes.title}</p>
+                {passes.intro && <p className="mt-3 text-muted">{passes.intro}</p>}
+              </div>
+              <Button href={waLink(passes.message || "Hi, I'd like to know about your class passes. ")} variant="whatsapp">
+                <WhatsAppIcon /> Ask about passes
+              </Button>
+            </div>
+          )}
           {settings.paymentMethods.length > 0 && <p className="text-sm text-muted">We accept: {settings.paymentMethods.join(" · ")}</p>}
         </div>
       </Container>
@@ -316,7 +334,7 @@ export function FindUs({ content, locationName }: Props & { locationName: string
                 </>
               )}
             </p>
-            <p>Open daily, {st.openHours}</p>
+            <p>{content.sessions.length ? `Classes daily at ${startTimes(content.sessions).join(", ")}` : `Open daily, ${st.openHours}`}</p>
             {st.walkingDirections && <p className="whitespace-pre-line">{st.walkingDirections}</p>}
           </address>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">

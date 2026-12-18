@@ -46,6 +46,7 @@ export const whatToBring = [
   "A refillable water bottle",
   "Insect repellent and sun protection",
   "A torch for evening walks",
+  "A power bank for your phone, if you have one",
 ];
 
 /** Booking terms. Each line is hidden while empty. */

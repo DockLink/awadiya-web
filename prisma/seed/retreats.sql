@@ -21,12 +21,13 @@ values (1,
   array['Travel to Maligawila temple (we collect you there)'],
   array[]::text[],
   array['Light, comfortable clothes for yoga', 'Swimwear for the river', 'Sandals and shoes for walking', 'A refillable water bottle',
-        'Insect repellent and sun protection', 'A torch for evening walks'],
+        'Insect repellent and sun protection', 'A torch for evening walks',
+        'A power bank for your phone, if you have one'],
   '', 'Maligawila temple',
   'https://www.google.com/maps/search/?api=1&query=Maligawila%20Buddha%20Statue%2C%20Sri%20Lanka',
   'Maligawila Buddha Statue, Sri Lanka', '', '', '',
-  '4-Day Off-Grid Yoga Retreat in Sri Lanka | Avadiya, Maligawila',
-  'Unplugged 4-day jungle retreat: daily yoga, pranayama, meditation, river time, jungle walks and Ayurvedic gardens. USD 250 all inclusive. Small groups.');
+  'Off-Grid Yoga Retreats in Sri Lanka | Avadiya, Maligawila',
+  'Unplugged jungle retreats: daily yoga, pranayama, meditation, river time, jungle walks and Ayurvedic gardens. USD 250 all inclusive. Small groups.');
 
 with p as (
   insert into public.retreat_programs (slug, name, summary, days, price_usd, price_note, location, guide, offer, max_guests, sort)
@@ -39,8 +40,8 @@ insert into public.retreat_dates (program_id, start_date, end_date, status)
 select id, '2026-12-17', '2026-12-20', 'open' from p;
 
 insert into public.page_sections (page, key, eyebrow, title, intro, image_url, image_alt, image_position, message, visible) values
-('retreats', 'hero', 'Avadiya Spiritual Retreat · Maligawila', 'Four days off the grid',
-  'Gift yourself the gift of presence. Yoga, meditation, river and jungle in an off-grid sanctuary in Sri Lanka''s deep south.',
+('retreats', 'hero', 'Avadiya Spiritual Retreat · Maligawila', 'Step off the grid',
+  'Gift yourself the gift of presence. Yoga, meditation, river and jungle in an off-grid sanctuary in Maligawila, Sri Lanka.',
   '/images/retreats/hero.jpg', 'Two guests resting among the roots of a giant tree at the Avadiya retreat', '50% 55%',
   'Hi, I have a question about the Avadiya retreat: ', true),
 ('retreats', 'reviews', '', 'What our guests say', '', '', '', '', '', true),
@@ -52,7 +53,7 @@ insert into public.page_sections (page, key, eyebrow, title, intro, image_url, i
 ('retreats', 'terms', '', 'Booking terms', '', '', '', '', '', true),
 ('retreats', 'included', 'What’s included', 'Everything, from the first breath to the last meal', 'From {price}, all inclusive, for your whole stay.', '', '', '', '', true),
 ('retreats', 'day', 'A day at the retreat', 'Follow the light, not the clock', 'Every day has its own rhythm. Exact timings are shared with you when you book.', '', '', '', '', true),
-('retreats', 'itinerary', 'The four days', 'Your retreat, day by day', '', '', '', '', '', true),
+('retreats', 'itinerary', 'Itinerary', 'Your retreat, day by day', '', '', '', '', '', true),
 ('retreats', 'stay', 'Where you stay', 'Clay, wood and thatch, among old trees',
   'Simple, natural shelters built by hand in an off-grid sanctuary. No Wi-Fi, by design. Tap a photo to look around.', '', '', '', '', true),
 ('retreats', 'food', 'Food', 'Our food doesn’t come from a supermarket',
@@ -69,7 +70,7 @@ insert into public.page_sections (page, key, eyebrow, title, intro, image_url, i
 ('retreats', 'band', '', 'Ready to unplug?', '', '', '', '', 'Hi, I''m interested in the Avadiya retreat on ', true);
 
 insert into public.list_items (page, list_key, label, title, text, image_url, image_alt, sort) values
-('retreats', 'who_points', '', 'You need a real break from screens', 'Off the grid and unplugged: four days of digital fasting and mindfulness.', '', '', 1),
+('retreats', 'who_points', '', 'You need a real break from screens', 'Off the grid and unplugged: days of digital fasting and mindfulness.', '', '', 1),
 ('retreats', 'who_points', '', 'You want to go deeper', 'Extended daily yoga, pranayama and meditation, and the philosophy behind them.', '', '', 2),
 ('retreats', 'who_points', '', 'You want to be held by nature', 'River, jungle and garden, in a sanctuary where only nature sets the pace.', '', '', 3),
 ('retreats', 'day_rhythm', 'First light', 'Breath and stillness', 'Pranayama and meditation as the jungle wakes around you.', '/images/home/day-first-light.jpg', 'Meditating on the rocks beside a jungle waterfall', 1),
@@ -104,7 +105,7 @@ insert into public.page_photos (page, section, image_url, image_alt, size, sort)
 ('retreats', 'card', '/images/retreats/ritual-puja.jpg', 'A puja altar with flowers, fruit and offerings', '', 5);
 
 insert into public.faqs (page, question, answer, sort) values
-('retreats', 'How long is the retreat?', 'Four days, all inclusive. Upcoming dates are listed under “Choose your dates” on this page.', 1),
+('retreats', 'How long is the retreat?', 'Our current retreat runs for four days, all inclusive. One-day retreats and longer stays are coming soon. Upcoming dates are listed under “Choose your dates” on this page.', 1),
 ('retreats', 'What is included in the USD 250?', 'It is all inclusive: extended daily yoga, pranayama and meditation, yoga philosophy, vegetarian meals with herbal food and drinks, your accommodation, river time, guided jungle walks, our Ayurvedic gardens, tree planting, and transport from Maligawila temple.', 2),
 ('retreats', 'Is there Wi-Fi?', 'No, and that is the point. Avadiya is an off-grid, unplugged retreat for digital fasting and mindful living.', 3),
 ('retreats', 'Do I need yoga experience?', 'No. Practices are guided with variations for every level, the same way we teach at 1 World Yoga in Ella.', 4),

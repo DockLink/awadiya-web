@@ -34,6 +34,7 @@ export const ELLA_SECTION_KEYS = [
   "schedule",
   "events",
   "prices",
+  "passes",
   "join",
   "teachers",
   "shala",
@@ -86,6 +87,8 @@ export type ClassSession = {
   durationMin: number;
   level: Level;
   teacher?: string;
+  /** Its class type can be booked online. */
+  bookable: boolean;
 };
 
 /** A one-off class on a set date. */

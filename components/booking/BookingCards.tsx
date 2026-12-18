@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { bookHref, bookingTotal, firstOpenDay, formatDay, formatMoney, type Bookable } from "@/lib/booking";
+import { bookHref, bookingTotal, formatMoney, type Bookable } from "@/lib/booking";
 import { waLink } from "@/lib/whatsapp";
 import { ArrowRight, Check, WhatsAppIcon } from "@/components/ui/Icons";
-import { availabilityBadge, DayPicker, GuestStepper, PhotoCarousel, useToday } from "@/components/booking/controls";
+import { availabilityBadge, GuestStepper, PhotoCarousel } from "@/components/booking/controls";
 
 /**
- * Bookable items as cards, in tabs when they span more than one group (e.g. months).
+ * Retreats as cards, in tabs when they span more than one group (e.g. months).
+ * (Ella classes use the time-first ClassBooking instead.)
  * "Choose dates" opens an inline panel: dates, guests, live total, then on to /book.
  */
 export function BookingCards({ items }: { items: Bookable[] }) {
@@ -54,8 +55,7 @@ function BookingCard({ item, priority }: { item: Bookable; priority: boolean }) 
   const uid = useId();
   const badge = availabilityBadge(item);
   const full = item.status === "full";
-  const isClass = item.dates.mode === "pick";
-  const cta = isClass ? "Choose a day" : "Choose dates";
+  const cta = "Choose dates";
 
   return (
     <li className="reveal overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(47_62_44/0.18)] ring-1 ring-forest/5">
@@ -134,19 +134,14 @@ function BookingCard({ item, priority }: { item: Bookable; priority: boolean }) 
 /** The inline step: which dates, how many guests, what it comes to. */
 function BookingPanel({ item }: { item: Bookable }) {
   const uid = useId();
-  const today = useToday();
   const [guests, setGuests] = useState(1);
-  const [picked, setPicked] = useState<string | null>(null);
-  const date = item.dates.mode === "pick" ? (picked ?? firstOpenDay(today, item) ?? "") : undefined;
   const total = bookingTotal(item, guests);
-  const ready = item.dates.mode === "fixed" || Boolean(date);
 
   return (
     <div className="border-t border-forest/10 bg-sand/60 p-5 sm:p-7">
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:gap-12">
         <div className="space-y-7">
-          {item.dates.mode === "fixed" ? (
-            <fieldset>
+          <fieldset>
               <legend className="text-sm font-medium text-forest">Your dates</legend>
               <div aria-current="true" className="mt-3 flex items-center gap-4 rounded-xl border border-forest bg-white p-4">
                 <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-forest text-sand">
@@ -162,9 +157,6 @@ function BookingPanel({ item }: { item: Bookable }) {
                 </span>
               </div>
             </fieldset>
-          ) : (
-            <DayPicker value={date ?? ""} onChange={setPicked} daysAhead={item.dates.daysAhead} closed={item.dates.closed} />
-          )}
           <div className="rounded-xl bg-white p-4 ring-1 ring-forest/10">
             <GuestStepper id={`${uid}-guests`} value={guests} onChange={setGuests} max={item.maxGuests} />
           </div>
@@ -173,8 +165,8 @@ function BookingPanel({ item }: { item: Bookable }) {
         <div className="flex flex-col justify-between gap-5 rounded-xl bg-white p-5 ring-1 ring-forest/10">
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-4">
-              <dt className="text-muted">{item.dates.mode === "pick" ? "Day" : "Dates"}</dt>
-              <dd className="text-right font-medium text-ink">{date ? formatDay(date) : item.dates.mode === "fixed" ? item.when : "…"}</dd>
+              <dt className="text-muted">Dates</dt>
+              <dd className="text-right font-medium text-ink">{item.when}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted">
@@ -185,17 +177,13 @@ function BookingPanel({ item }: { item: Bookable }) {
             {item.offer && <p className="rounded-lg bg-clay/10 px-3 py-2 text-xs font-medium text-clay-dark">{item.offer}, applied when we confirm</p>}
           </dl>
           <div>
-            {ready ? (
-              <Link
-                href={bookHref(item, guests, date)}
+            <Link
+                href={bookHref(item, guests)}
                 className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-clay px-6 font-medium text-white transition-colors hover:bg-clay-dark"
               >
                 Reserve · {formatMoney(total, item.currency)}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
-            ) : (
-              <span className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-clay/40 px-6 font-medium text-white">Choose a day</span>
-            )}
             <p className="mt-2.5 text-center text-xs text-muted">Next, add your details. Nothing is paid yet.</p>
             <a
               href={waLink(`Hi, I have a question about ${item.title} (${item.when}): `)}

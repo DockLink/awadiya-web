@@ -55,7 +55,7 @@ export function Destinations() {
           id="destinations-title"
           eyebrow="Two destinations"
           title="One vision, two places to practice"
-          intro="Avadiya means “awakening”. Join a daily class in Ella, or slow right down at our retreat in the jungle of the deep south."
+          intro="Avadiya means “awakening”. Join a daily class in Ella, or slow right down at our retreat in the jungle of Maligawila."
         />
         <div className="mt-12 grid gap-8 md:grid-cols-2 md:gap-10">
           {cards.map((c) => (

@@ -37,8 +37,8 @@ const entry = (id: string, title: string, text: string, extra: Partial<RetreatCo
 export const retreatSectionDefaults: Record<RetreatSectionKey, Section> = {
   hero: s({
     eyebrow: "Avadiya Spiritual Retreat · Maligawila",
-    title: "Four days off the grid",
-    intro: "Gift yourself the gift of presence. Yoga, meditation, river and jungle in an off-grid sanctuary in Sri Lanka's deep south.",
+    title: "Step off the grid",
+    intro: "Gift yourself the gift of presence. Yoga, meditation, river and jungle in an off-grid sanctuary in Maligawila, Sri Lanka.",
     image: { src: hero, alt: "Two guests resting among the roots of a giant tree at the Avadiya retreat", position: "50% 55%" },
     message: "Hi, I have a question about the Avadiya retreat: ",
   }),
@@ -57,7 +57,7 @@ export const retreatSectionDefaults: Record<RetreatSectionKey, Section> = {
   terms: s({ title: "Booking terms" }),
   included: s({ eyebrow: "What’s included", title: "Everything, from the first breath to the last meal", intro: "From {price}, all inclusive, for your whole stay." }),
   day: s({ eyebrow: "A day at the retreat", title: "Follow the light, not the clock", intro: "Every day has its own rhythm. Exact timings are shared with you when you book." }),
-  itinerary: s({ eyebrow: "The four days", title: "Your retreat, day by day" }),
+  itinerary: s({ eyebrow: "Itinerary", title: "Your retreat, day by day" }),
   stay: s({
     eyebrow: "Where you stay",
     title: "Clay, wood and thatch, among old trees",
@@ -115,8 +115,8 @@ export function retreatFallback(today: string): RetreatContent {
       deposit: bookingTerms.deposit,
       payment: bookingTerms.payment,
       cancellation: bookingTerms.cancellation,
-      seoTitle: "4-Day Off-Grid Yoga Retreat in Sri Lanka | Avadiya, Maligawila",
-      seoDescription: "Unplugged 4-day jungle retreat: daily yoga, pranayama, meditation, river time, jungle walks and Ayurvedic gardens. USD 250 all inclusive. Small groups.",
+      seoTitle: "Off-Grid Yoga Retreats in Sri Lanka | Avadiya, Maligawila",
+      seoDescription: "Unplugged jungle retreats: daily yoga, pranayama, meditation, river time, jungle walks and Ayurvedic gardens. USD 250 all inclusive. Small groups.",
     },
     sections: retreatSectionDefaults,
     programs: first
@@ -144,7 +144,7 @@ export function retreatFallback(today: string): RetreatContent {
       .map((r) => ({ ...r, programId: "awakening", nights, groupSizeMax })),
     itinerary: itinerary.map((d, i) => ({ id: `it${i}`, programId: "awakening", day: d.day, title: d.title, text: d.text })),
     whoPoints: [
-      entry("w1", "You need a real break from screens", "Off the grid and unplugged: four days of digital fasting and mindfulness."),
+      entry("w1", "You need a real break from screens", "Off the grid and unplugged: days of digital fasting and mindfulness."),
       entry("w2", "You want to go deeper", "Extended daily yoga, pranayama and meditation, and the philosophy behind them."),
       entry("w3", "You want to be held by nature", "River, jungle and garden, in a sanctuary where only nature sets the pace."),
     ],

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { site } from "@/data/site";
 import { getAllBookables } from "@/lib/booking-catalog";
 import { rateLimited, sendEmail } from "@/lib/mail";
-import { todayInSriLanka } from "@/lib/format";
+import { nowInSriLanka } from "@/lib/class-time";
 import {
   BOOKING_FIELDS,
   bookingSummary,
@@ -38,7 +38,7 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
 
   // Never trust the price or availability from the browser: look the item up again.
   const item = (await getAllBookables()).find((b) => b.id === values.item);
-  const errors = { ...validateSelection(values, item, todayInSriLanka(new Date())), ...validateDetails(values) };
+  const errors = { ...validateSelection(values, item, nowInSriLanka()), ...validateDetails(values) };
   if (!item || Object.keys(errors).length) return { status: "invalid", errors, values };
 
   const h = await headers();

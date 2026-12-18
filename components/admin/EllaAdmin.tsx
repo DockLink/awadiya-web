@@ -67,7 +67,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
 
       <div className="min-w-0">
         {tab === "styles" && (
-          <Panel title="Class types" intro="The kinds of class you teach. Each bookable type gets a booking card; hidden types also hide their timetable classes.">
+          <Panel title="Class types" intro="The kinds of class you teach, shown under “What we teach”. Timetable classes of a bookable type can be booked online; hidden types also hide their timetable classes.">
             <RecordList
               table="class_styles"
               rows={data.styles}
@@ -80,7 +80,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
                 { name: "description", label: "Description", type: "textarea", rows: 3 },
                 { name: "image_url", label: "Photo", type: "image", folder: "ella/styles", help: "Portrait (3:4) works best." },
                 { name: "image_alt", label: "Photo description", type: "text", wide: true, help: "What the photo shows, for screen readers and Google." },
-                { name: "bookable", label: "Can be booked online", type: "checkbox", help: "Shows a booking card for this class type." },
+                { name: "bookable", label: "Can be booked online", type: "checkbox", help: "Its timetable classes can be booked by time. Untick to show them on the timetable only." },
                 published,
               ]}
               summary={(r) => ({ title: String(r.name), detail: String(r.description || ""), thumb: String(r.image_url || "") })}
@@ -89,7 +89,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
         )}
 
         {tab === "timetable" && (
-          <Panel title="Weekly timetable" intro="Classes that repeat every week. Shown as the “Find your class” timetable. Times are Sri Lanka time.">
+          <Panel title="Weekly timetable" intro="Classes that repeat every week: one entry per class and start time, ticking the days it runs. Guests book by day and time from this list, and it is shown as the weekly timetable. Times are Sri Lanka time.">
             {styleOptions.length === 0 ? (
               <p className="text-muted">Add a class type first.</p>
             ) : (
@@ -98,9 +98,9 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
                 rows={data.sessions}
                 addLabel="Add a timetable class"
                 emptyText="No timetable yet. The section stays hidden until you add a class."
-                blank={{ style_id: styleOptions[0]?.value ?? "", name: "", days: [...DAYS], start_time: "08:00", duration_min: 90, level: "All levels", teacher_id: "", published: true }}
+                blank={{ style_id: styleOptions[0]?.value ?? "", name: "", days: [...DAYS], start_time: "09:00", duration_min: 90, level: "All levels", teacher_id: "", published: true }}
                 fields={[
-                  { name: "name", label: "Class name", type: "text", placeholder: "e.g. Morning Hatha" },
+                  { name: "name", label: "Class name", type: "text", placeholder: "e.g. Hatha Flow", help: "As guests see it on the timetable." },
                   { name: "style_id", label: "Class type", type: "select", options: styleOptions },
                   { name: "days", label: "Days", type: "days" },
                   { name: "start_time", label: "Start time", type: "time" },
@@ -349,11 +349,12 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
 const SECTION_INFO: Record<EllaSectionKey, SectionInfo> = {
   hero: { label: "Top of the page", image: true, message: "WhatsApp message for “Message us”", alwaysShown: true },
   reviews: { label: "Reviews heading" },
-  book: { label: "Book a class" },
-  schedule: { label: "Weekly timetable", hint: "Only shown when the timetable has classes." },
+  book: { label: "Book a class", hint: "Guests pick a day, then a class time from the weekly timetable." },
+  schedule: { label: "Weekly timetable", hint: "The whole week at a glance. Only shown when the timetable has classes." },
   events: { label: "Special classes", message: "WhatsApp message start, e.g. “Hi, I'd like to join ”", hint: "Only shown when there are upcoming special classes." },
   styles: { label: "Class types" },
   prices: { label: "Prices" },
+  passes: { label: "Class passes", message: "WhatsApp message for “Ask about passes”", hint: "A card under the prices. Untick “Show this section” to hide it." },
   join: { label: "How to join", image: true, message: "WhatsApp message for the button" },
   teachers: { label: "Teachers" },
   shala: { label: "The shala" },
