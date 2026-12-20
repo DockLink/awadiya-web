@@ -57,3 +57,6 @@ Originals → web images are listed in `scripts/image-manifest.mjs`. Add a line,
 | `CONTACT_FROM_EMAIL` | Sender on a domain verified in Resend, e.g. `Avadiya <hello@avadiya.com>`. Also turns on the automatic "We got your message" reply to guests. Without it, Resend's test sender is used, which only delivers to the Resend account's own email. |
 
 See `docs/homepage-plan.md` for the full content plan.
+
+
+// add test comment
