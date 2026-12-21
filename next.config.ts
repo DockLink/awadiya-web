@@ -7,12 +7,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    // Keeps "use cache" working. Don't switch to `cacheComponents`: OpenNext on Cloudflare doesn't
+    // fully support it, and pages with dynamic parts (/admin/*) stay on "Loading…" forever.
+    useCache: true,
     serverActions: {
       bodySizeLimit: "10mb",
     },
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   async redirects() {
     // Old avadiya.com addresses, so existing Google results and shared links keep working.
     return [
