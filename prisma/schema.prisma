@@ -401,3 +401,93 @@ model Donation {
   @@index([campaignId], map: "donations_campaign_idx")
   @@map("donations")
 }
+
+// ============================================================ Online payments (OnePay)
+
+/// One online card payment for an Ella class booking. Created before the guest goes to OnePay;
+/// marked paid only after OnePay's own status API confirms the amount and currency.
+/// Server only: RLS on, no policies, so only the Supabase secret key (lib/supabase/admin.ts) reaches it.
+model OnlinePayment {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Our reference, sent to OnePay as `reference`, e.g. "AV-7K3Q9MZT"
+  reference     String    @unique
+  /// "class:<timetable class id>"
+  itemId        String    @map("item_id")
+  /// "Vinyasa, Monday 21 December 2026 at 9:00 am"
+  description   String
+  /// The booking as plain text, for the emails.
+  summary       String
+  guests        Int
+  /// Exactly as sent to OnePay and hashed, e.g. "7000.00"
+  amount        String
+  currency      String    @default("LKR")
+  name          String
+  phone         String
+  email         String
+  /// 'created' | 'paid' | 'failed' (CHECK in SQL)
+  status        String    @default("created")
+  /// OnePay's transaction id. Unique: one OnePay payment can settle one booking only.
+  providerTxnId String?   @unique @map("provider_txn_id")
+  paidAt        DateTime? @map("paid_at") @db.Timestamptz(6)
+  rawCreate     Json?     @map("raw_create")
+  rawStatus     Json?     @map("raw_status")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@map("online_payments")
+}
+
+/// Every OnePay callback and return visit, as received. For debugging; never trusted on its own.
+model PaymentEvent {
+  id         BigInt   @id @default(autoincrement())
+  provider   String   @default("onepay")
+  kind       String
+  payload    Json
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@map("payment_events")
+}
+
+/// Every booking made on /book: requests ("pay later") and online card payments. Admins only (RLS).
+model Booking {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// "AV-7K3Q9" (requests) or "AV-7K3Q9MZT" (online, same as online_payments.reference)
+  reference   String    @unique
+  /// 'class' | 'retreat' (CHECK in SQL)
+  kind        String
+  /// "class:<timetable class id>" or "retreat:<date id>"
+  itemId      String    @map("item_id")
+  /// Class or retreat name when booked.
+  title       String
+  /// The class day, or the first day of a retreat.
+  startDate   DateTime  @map("start_date") @db.Date
+  /// Same as startDate for a class; the last day of a retreat.
+  endDate     DateTime  @map("end_date") @db.Date
+  /// "HH:MM" Sri Lanka time, classes only.
+  startTime   String?   @map("start_time")
+  durationMin Int?      @map("duration_min")
+  guests      Int
+  unitPrice   Int       @map("unit_price")
+  total       Int
+  /// 'LKR' | 'USD' (CHECK in SQL)
+  currency    String
+  name        String
+  phone       String
+  email       String    @default("")
+  experience  String    @default("")
+  message     String    @default("")
+  /// 'later' | 'online' (CHECK in SQL)
+  payment     String    @default("later")
+  /// 'awaiting_payment' | 'new' | 'confirmed' | 'paid' | 'cancelled' (CHECK in SQL)
+  status      String    @default("new")
+  adminNote   String    @default("") @map("admin_note")
+  paidAt      DateTime? @map("paid_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([startDate])
+  @@index([itemId, startDate])
+  @@index([status, createdAt])
+  @@map("bookings")
+}

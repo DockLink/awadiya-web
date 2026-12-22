@@ -5,6 +5,8 @@ const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Dev only: lets a Cloudflare quick tunnel (used to test OnePay payments locally) load the dev server's assets.
+  allowedDevOrigins: ["*.trycloudflare.com"],
   experimental: {
     agentFeedback: true,
     // Keeps "use cache" working. Don't switch to `cacheComponents`: OpenNext on Cloudflare doesn't
