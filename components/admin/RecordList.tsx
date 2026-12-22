@@ -178,9 +178,10 @@ function RecordForm({
   const [formError, setFormError] = useState<string>();
   const [pending, start] = useTransition();
 
+  // `initial` first: columns this form doesn't show (e.g. photo size) keep their value. The server drops unknown keys.
   const submit = () =>
     start(async () => {
-      const r = await saveRecord(table, id, { ...values, ...fixed });
+      const r = await saveRecord(table, id, { ...initial, ...values, ...fixed });
       if (r.ok) onDone(id ? "Saved. It’s live on the site." : "Added. It’s live on the site.");
       else {
         setErrors(r.fields ?? {});

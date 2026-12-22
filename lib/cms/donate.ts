@@ -1,5 +1,6 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
+import { connection } from "next/server";
 import { cmsEnabled } from "@/lib/supabase/env";
 import { publicClient } from "@/lib/supabase/public";
 import type { Campaign } from "@/data/campaigns";
@@ -7,9 +8,6 @@ import type { Section } from "@/lib/cms/ella-types";
 import type { ListEntry } from "@/lib/cms/retreat-types";
 import { donateFallback, donateSectionDefaults } from "@/lib/cms/donate-fallback";
 import { DONATE_SECTION_KEYS, type DonateContent, type DonateSectionKey } from "@/lib/cms/donate-types";
-
-/** Cache tag for the Donate page. Saving a campaign or recording a gift expires it. */
-export const DONATE_TAG = "donate";
 
 /* Row shapes as stored in Supabase (see prisma/schema.prisma). */
 type CampaignRow = {
@@ -21,25 +19,20 @@ type TotalRow = { campaign_id: string; raised_lkr: number; donors: number };
 type SectionRow = { key: string; eyebrow: string; title: string; intro: string; image_url: string; image_alt: string; image_position: string; message: string; visible: boolean };
 type ListRow = { id: string; list_key: string; label: string; title: string; text: string; image_url: string; image_alt: string };
 
-/** Everything the Donate page shows. Cached; admin saves call updateTag("donate"). */
-export async function getDonateContent(): Promise<DonateContent> {
-  "use cache";
-  cacheTag(DONATE_TAG);
-
-  if (!cmsEnabled) {
-    cacheLife("hours");
-    return donateFallback();
-  }
+/**
+ * Everything the Donate page shows. Read from Supabase on every visit, so CMS edits and newly
+ * recorded gifts show straight away. `cache` shares one read between the parts of a page.
+ */
+export const getDonateContent = cache(async (): Promise<DonateContent> => {
+  await connection(); // never prerender: always the current content
+  if (!cmsEnabled) return donateFallback();
   try {
-    const content = await loadFromSupabase();
-    cacheLife("hours");
-    return content;
+    return await loadFromSupabase();
   } catch (error) {
     console.error("[cms] Donate content could not be loaded from Supabase; using data/*.ts", error);
-    cacheLife("minutes");
     return donateFallback();
   }
-}
+});
 
 async function loadFromSupabase(): Promise<DonateContent> {
   const db = publicClient();

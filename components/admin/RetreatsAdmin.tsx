@@ -42,10 +42,10 @@ const published: Field = { name: "published", label: "Show on the site", type: "
 
 const SECTION_INFO: Record<RetreatSectionKey, SectionInfo> = {
   hero: { label: "Top of the page", image: true, message: "WhatsApp message for “Ask a question”", alwaysShown: true },
-  reviews: { label: "Reviews heading" },
+  reviews: { label: "Reviews heading", titleOnly: true },
   who: { label: "Who it’s for", image: true, message: "Closing line, e.g. “Small groups, all inclusive…”" },
   dates: { label: "Dates & prices" },
-  terms: { label: "Booking terms", hint: "Only shown when a deposit, payment or cancellation term is filled in (Booking & terms tab)." },
+  terms: { label: "Booking terms", noLabel: true, hint: "Only shown when a deposit, payment or cancellation term is filled in (Booking & terms tab)." },
   included: { label: "What’s included", introHelp: "{price} is replaced with the lowest upcoming price, e.g. USD 250." },
   day: { label: "A day at the retreat" },
   itinerary: { label: "Day by day", hint: "Only shown when the Day by day tab has entries." },
@@ -56,7 +56,7 @@ const SECTION_INFO: Record<RetreatSectionKey, SectionInfo> = {
   booking: { label: "How to book", message: "WhatsApp message for “Reserve on WhatsApp”", hint: "Off by default: the date cards already take bookings." },
   ravana: { label: "Ravana Falls teaser", message: "WhatsApp message for “Tell me when it opens”" },
   faq: { label: "FAQ" },
-  band: { label: "Closing band", message: "WhatsApp message", alwaysShown: true },
+  band: { label: "Closing band", message: "WhatsApp message", alwaysShown: true, titleOnly: true },
 };
 
 const STATUS_LABEL: Record<string, string> = { open: "Open", few: "Few spots left", full: "Full" };
@@ -273,7 +273,7 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
               />
               <div className="mt-5">{photoEditor("stay", "Add a room photo", true)}</div>
             </Panel>
-            <Panel title="Food" intro="The food text is under Page text. The first photo is shown large.">
+            <Panel title="Food" intro="The food text is under Page text. The first three photos are shown, the first one large.">
               <SingleForm
                 initial={settings(["dietary_note"])}
                 save={saveRetreatSettings}
@@ -391,7 +391,7 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
                 save={saveRetreatSettings}
                 fields={[
                   { name: "seo_title", label: "Google title", type: "text", wide: true, help: "Up to 70 characters." },
-                  { name: "seo_description", label: "Google description", type: "textarea", rows: 2, help: "Up to 170 characters." },
+                  { name: "seo_description", label: "Google description", type: "textarea", rows: 2, help: "Up to 200 characters. Google shows about the first 160." },
                 ]}
               />
             </Panel>

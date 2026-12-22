@@ -102,34 +102,16 @@ To turn off public sign-ups: **Authentication → Sign In / Providers → Email 
 
 **Privacy.** Gifts (donor names, notes) can only be read by admins. The public site only receives each campaign's totals, through the database function `campaign_totals()`. A campaign with recorded gifts can't be deleted, only hidden, so no gift is lost by accident.
 
-Saving makes the change live straight away: each save expires the page's cache tag (`updateTag("ella")`, `updateTag("retreats")` or `updateTag("donate")`). Past special classes and closures drop off on their own (the page refreshes hourly).
+Saving makes the change live straight away: the public pages read Supabase on every visit. Past special classes, closures and retreat dates drop off on their own.
 
 Photos are uploaded to the Supabase Storage bucket `media` (JPG, PNG, WebP up to 10 MB). iPhone HEIC photos need exporting as JPG first.
 
-## 4. Before deploying to Cloudflare (required)
+## 4. Deploying to Cloudflare
 
-Right now `open-next.config.ts` uses `staticAssetsIncrementalCache`: pages are frozen at build time and **edits would only appear after the next deploy**. To make admin saves go live in production, switch to the R2 cache with a tag cache:
+CMS saves show on the live site straight away, without a new build. The CMS pages (Ella, Retreats, Donate, Book, Home and Contact) are not cached: `lib/cms/*.ts` reads Supabase on every visit (`connection()`), and `cache()` shares one read between the parts of a page. Pages without CMS content (Our Story, Gallery, policies…) are still prerendered at build time. No R2 bucket is needed.
 
-1. Create the R2 bucket: `npx wrangler r2 bucket create awadiya-web-cache`
-2. `open-next.config.ts`:
-
-   ```ts
-   import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-   import r2IncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
-   import doShardedTagCache from "@opennextjs/cloudflare/overrides/tag-cache/do-sharded-tag-cache";
-   import doQueue from "@opennextjs/cloudflare/overrides/queue/do-queue";
-
-   export default defineCloudflareConfig({
-     incrementalCache: r2IncrementalCache,
-     tagCache: doShardedTagCache({ baseShardSize: 12 }),
-     queue: doQueue,
-     enableCacheInterception: true,
-   });
-   ```
-
-3. `wrangler.jsonc`: add the bucket and Durable Objects exactly as described at https://opennext.js.org/cloudflare/caching (bindings `NEXT_INC_CACHE_R2_BUCKET`, `NEXT_TAG_CACHE_DO_SHARDED`, `NEXT_CACHE_DO_QUEUE`, plus the `migrations` block).
-4. Add the two `NEXT_PUBLIC_SUPABASE_*` values to `.env.local` (or `.env.production`) on the machine that runs `yarn deploy`: they are built into the site.
-5. Deploy, edit something in `/admin/ella`, and check the live page shows it.
+1. `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` must be available when the site is **built** (`.env` for `yarn deploy`, build variables for Cloudflare builds) and as Worker secrets.
+2. Deploy, edit something in `/admin/ella`, and check the live page shows it.
 
 ## 5. Changing the database
 
@@ -151,7 +133,7 @@ Always through Prisma, never by hand in the SQL Editor:
 | `prisma/migrations/*/migration.sql` | Applied by `yarn db:migrate`: tables, plus the CHECK constraints, Row Level Security, grants, triggers, functions and photo bucket that Prisma can't describe |
 | `prisma/seed/ella.sql`, `retreats.sql`, `donate.sql`, `prisma/seed.mts` | Today's content (`yarn db:seed`) |
 | `prisma.config.ts`, `lib/db.ts` | Prisma setup; `db` is a server-only Prisma client (bypasses Row Level Security) |
-| `lib/cms/ella.ts`, `lib/cms/retreats.ts`, `lib/cms/donate.ts` | Read each page's content (cached, tags `ella` / `retreats` / `donate`); fall back to `data/*.ts` |
+| `lib/cms/ella.ts`, `lib/cms/retreats.ts`, `lib/cms/donate.ts` | Read each page's content from Supabase on every visit; fall back to `data/*.ts` |
 | `lib/cms/*-fallback.ts`, `lib/cms/*-types.ts` | Fallback content and content types |
 | `lib/retreats.ts` | `getUpcomingRetreats()` for Home, Ella, Contact and booking, now from the CMS |
 | `lib/admin/schemas.ts` | What each admin form may save (validation) |

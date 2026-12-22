@@ -95,6 +95,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
             ) : (
               <RecordList
                 table="class_sessions"
+                sortable={false}
                 rows={data.sessions}
                 addLabel="Add a timetable class"
                 emptyText="No timetable yet. The section stays hidden until you add a class."
@@ -193,7 +194,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
         )}
 
         {tab === "teachers" && (
-          <Panel title="Teachers" intro="People shown on this page. The same list will be used on Our Story.">
+          <Panel title="Teachers" intro="People shown on this page.">
             <RecordList
               table="people"
               rows={data.people}
@@ -207,7 +208,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
                 { name: "photo_url", label: "Photo", type: "image", folder: "people", help: "Square works best. Without a photo, the first letter of the name is shown." },
                 { name: "photo_alt", label: "Photo description", type: "text", wide: true },
                 { name: "show_on_ella", label: "Show on the Ella page", type: "checkbox" },
-                { name: "show_on_story", label: "Show on Our Story", type: "checkbox" },
+                { name: "show_on_story", label: "Show on Our Story", type: "checkbox", help: "Saved for later: the Our Story page isn’t edited in the CMS yet." },
                 published,
               ]}
               summary={(r) => ({ title: String(r.name), detail: [r.role, r.show_on_ella ? null : "Not on Ella page"].filter(Boolean).join(" · "), thumb: String(r.photo_url || "") })}
@@ -323,7 +324,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
         initial={initial}
         save={(v) => saveSettings("ella", v)}
         fields={[
-          { name: "open_hours", label: "Opening hours", type: "text", placeholder: "9:00 am – 8:00 pm" },
+          { name: "open_hours", label: "Opening hours", type: "text", placeholder: "9:00 am – 8:00 pm", help: "Shown while the timetable is empty. Otherwise the class times are shown instead." },
           { name: "drop_in_price_lkr", label: "Drop-in price (LKR)", type: "number", min: 0, help: "Used on the booking cards, hero and quick facts." },
           { name: "walk_ins_welcome", label: "Walk-ins", type: "select", options: [{ value: "unknown", label: "Not decided (say “message us”)" }, { value: "yes", label: "Welcome" }, { value: "no", label: "Message first" }] },
           { name: "max_guests", label: "Most guests per booking", type: "number", min: 1, max: 50 },
@@ -338,7 +339,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
           { name: "directions_url", label: "“Get directions” link", type: "url", wide: true },
           { name: "walking_directions", label: "Walking directions from Ella town", type: "textarea", rows: 3, help: "Leave empty to hide." },
           { name: "seo_title", label: "Google title", type: "text", wide: true, help: "Up to 70 characters." },
-          { name: "seo_description", label: "Google description", type: "textarea", rows: 2, help: "Up to 170 characters." },
+          { name: "seo_description", label: "Google description", type: "textarea", rows: 2, help: "Up to 200 characters. Google shows about the first 160." },
         ]}
       />
     </Panel>
@@ -348,7 +349,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
 /* ---------- Page text (page_sections) ---------- */
 const SECTION_INFO: Record<EllaSectionKey, SectionInfo> = {
   hero: { label: "Top of the page", image: true, message: "WhatsApp message for “Message us”", alwaysShown: true },
-  reviews: { label: "Reviews heading" },
+  reviews: { label: "Reviews heading", titleOnly: true },
   book: { label: "Book a class", hint: "Guests pick a day, then a class time from the weekly timetable." },
   schedule: { label: "Weekly timetable", hint: "The whole week at a glance. Only shown when the timetable has classes." },
   events: { label: "Special classes", message: "WhatsApp message start, e.g. “Hi, I'd like to join ”", hint: "Only shown when there are upcoming special classes." },
@@ -361,7 +362,7 @@ const SECTION_INFO: Record<EllaSectionKey, SectionInfo> = {
   find: { label: "Find us", image: true, hint: "The photo shows before the map is opened." },
   faq: { label: "FAQ" },
   crosssell: { label: "Retreat banner", image: true, message: "Link text" },
-  band: { label: "Closing band", message: "WhatsApp message", alwaysShown: true },
+  band: { label: "Closing band", message: "WhatsApp message", alwaysShown: true, titleOnly: true },
 };
 
 function SectionsPanel({ sections }: { sections: Values[] }) {

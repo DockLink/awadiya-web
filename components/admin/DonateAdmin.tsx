@@ -38,13 +38,13 @@ const METHOD_LABEL: Record<string, string> = { bank: "Bank transfer", cash: "Cas
 
 const SECTION_INFO: Record<DonateSectionKey, SectionInfo> = {
   hero: { label: "Top of the page", image: true, message: "WhatsApp message for “Ask us anything”", alwaysShown: true },
-  promises: { label: "Promises strip", hint: "The heading is read by screen readers only. The promises are in the Promises tab." },
+  promises: { label: "Promises strip", titleOnly: true, hint: "The heading is read by screen readers only. The promises are in the Promises tab." },
   campaigns: { label: "Open campaigns", message: "Text shown when no campaign is open", alwaysShown: true },
   upcoming: { label: "Starting soon", hint: "Only shown when a campaign is set to “Starting soon”." },
   completed: { label: "Completed campaigns", hint: "Only shown when a campaign is set to “Completed”." },
   help: { label: "Other ways to help", image: true },
   faq: { label: "FAQ" },
-  band: { label: "Closing band", message: "WhatsApp message", alwaysShown: true },
+  band: { label: "Closing band", message: "WhatsApp message", alwaysShown: true, titleOnly: true },
 };
 
 /** Confirmed gifts added up per campaign: the same totals the public page shows. */
@@ -338,7 +338,7 @@ export function DonateAdmin({ data }: { data: DonateAdminData }) {
                 save={saveDonateSettings}
                 fields={[
                   { name: "seo_title", label: "Google title", type: "text", wide: true, help: "Up to 70 characters. “| Avadiya” is added after it." },
-                  { name: "seo_description", label: "Google description", type: "textarea", rows: 2, help: "Up to 170 characters." },
+                  { name: "seo_description", label: "Google description", type: "textarea", rows: 2, help: "Up to 200 characters. Google shows about the first 160." },
                 ]}
               />
             </Panel>

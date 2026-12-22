@@ -1,5 +1,6 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
+import { connection } from "next/server";
 import { cmsEnabled } from "@/lib/supabase/env";
 import { publicClient } from "@/lib/supabase/public";
 import { todayInSriLanka } from "@/lib/format";
@@ -7,9 +8,6 @@ import type { Retreat, RetreatStatus } from "@/data/retreats";
 import type { PhotoSize, Section } from "@/lib/cms/ella-types";
 import { retreatFallback, retreatSectionDefaults } from "@/lib/cms/retreat-fallback";
 import { RETREAT_SECTION_KEYS, type ListEntry, type RetreatContent, type RetreatProgram, type RetreatSectionKey } from "@/lib/cms/retreat-types";
-
-/** Cache tag for the Retreats page and every retreat date shown elsewhere (home, Ella, contact, booking). */
-export const RETREATS_TAG = "retreats";
 
 /* Row shapes as stored in Supabase (see prisma/schema.prisma). */
 type ProgramRow = {
@@ -24,28 +22,21 @@ type ListRow = { id: string; list_key: string; label: string; title: string; tex
 type SectionRow = { key: string; eyebrow: string; title: string; intro: string; image_url: string; image_alt: string; image_position: string; message: string; visible: boolean };
 
 /**
- * Everything the Retreats page shows, plus the upcoming dates used across the site.
- * Cached; admin saves call updateTag("retreats"). Refreshed hourly so past dates drop off.
+ * Everything the Retreats page shows, plus the upcoming dates used across the site (home, Ella,
+ * contact, booking). Read from Supabase on every visit so CMS edits show straight away.
+ * `cache` shares one read between the parts of a page.
  */
-export async function getRetreatContent(): Promise<RetreatContent> {
-  "use cache";
-  cacheTag(RETREATS_TAG);
+export const getRetreatContent = cache(async (): Promise<RetreatContent> => {
+  await connection(); // never prerender: always the current content
   const today = todayInSriLanka(new Date());
-
-  if (!cmsEnabled) {
-    cacheLife("hours");
-    return retreatFallback(today);
-  }
+  if (!cmsEnabled) return retreatFallback(today);
   try {
-    const content = await loadFromSupabase(today);
-    cacheLife("hours");
-    return content;
+    return await loadFromSupabase(today);
   } catch (error) {
     console.error("[cms] Retreats content could not be loaded from Supabase; using data/*.ts", error);
-    cacheLife("minutes");
     return retreatFallback(today);
   }
-}
+});
 
 async function loadFromSupabase(today: string): Promise<RetreatContent> {
   const db = publicClient();
