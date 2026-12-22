@@ -1,5 +1,6 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
+import { connection } from "next/server";
 import { cmsEnabled } from "@/lib/supabase/env";
 import { publicClient } from "@/lib/supabase/public";
 import { todayInSriLanka } from "@/lib/format";
@@ -17,9 +18,6 @@ import {
   type Section,
 } from "@/lib/cms/ella-types";
 
-/** Cache tag for everything on the Ella page. Admin saves expire it. */
-export const ELLA_TAG = "ella";
-
 /* Row shapes as stored in Supabase (see prisma/schema.prisma). */
 type SectionRow = { key: string; eyebrow: string; title: string; intro: string; image_url: string; image_alt: string; image_position: string; message: string; visible: boolean };
 type StyleRow = { id: string; slug: string; name: string; description: string; image_url: string; image_alt: string; bookable: boolean };
@@ -31,28 +29,19 @@ type EventRow = {
 };
 
 /**
- * Everything the Ella Classes page shows. Cached; an admin save calls updateTag("ella").
- * Refreshed hourly anyway, so past special classes and closures drop off on their own.
+ * Everything the Ella Classes page shows, read from Supabase on every visit so CMS edits show
+ * straight away (no page cache, no rebuild). `cache` shares one read between the parts of a page.
  */
-export async function getEllaContent(): Promise<EllaContent> {
-  "use cache";
-  cacheTag(ELLA_TAG);
-
-  if (!cmsEnabled) {
-    cacheLife("hours");
-    return ellaFallback();
-  }
-
+export const getEllaContent = cache(async (): Promise<EllaContent> => {
+  await connection(); // never prerender: always the current content
+  if (!cmsEnabled) return ellaFallback();
   try {
-    const content = await loadFromSupabase(todayInSriLanka(new Date()));
-    cacheLife("hours");
-    return content;
+    return await loadFromSupabase(todayInSriLanka(new Date()));
   } catch (error) {
     console.error("[cms] Ella content could not be loaded from Supabase; using data/*.ts", error);
-    cacheLife("minutes");
     return ellaFallback();
   }
-}
+});
 
 async function loadFromSupabase(today: string): Promise<EllaContent> {
   const db = publicClient();

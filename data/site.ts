@@ -16,6 +16,19 @@ export const site = {
   email: "avadiya@gmail.com",
   replyTime: "We usually reply within 24 hours, Sri Lanka time.",
 
+  /**
+   * Business details shown on /contact-details, which OnePay checks for merchant approval.
+   * Addresses should match the full street addresses on the business registration (no P.O. Box).
+   */
+  business: {
+    name: "Avadiya / 1 World Yoga",
+    email: "1worldyoga.hostel@gmail.com",
+    addresses: [
+      { name: "1 World Yoga", address: "Wellawaya Road, Ella, Sri Lanka", use: "Daily classes" },
+      { name: "Avadiya Spiritual Retreat", address: "Maligawila, Okkampitiya, Sri Lanka", use: "Retreats" },
+    ],
+  },
+
   locations: {
     ella: {
       name: "1 World Yoga Ella",
@@ -82,3 +95,12 @@ export const site = {
     accountNumber: "",
   },
 } as const;
+
+/** Policy and business pages: footer links, cross-links and the sitemap. */
+export const legalPages = [
+  { label: "Terms & Conditions", href: "/terms-and-conditions" },
+  { label: "Refund Policy", href: "/refund-policy" },
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Return Policy", href: "/return-policy" },
+  { label: "Contact Details", href: "/contact-details" },
+] as const;

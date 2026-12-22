@@ -7,7 +7,7 @@ import { CAMPAIGN_STATUSES, DONATE_SECTION_KEYS, GIFT_METHODS } from "@/lib/cms/
 
 /* What the admin forms may write, table by table. Every Server Action input is checked here first. */
 
-/** Pages edited in the CMS so far, and the cache tag each one uses. */
+/** Pages edited in the CMS so far. */
 export const CMS_PAGES = ["ella", "retreats", "donate"] as const;
 export type CmsPage = (typeof CMS_PAGES)[number];
 
@@ -237,7 +237,8 @@ export const sectionSchema = z.object({
   image_url: imageUrl,
   image_alt: text(200),
   image_position: position,
-  message: text(300),
+  // Not trimmed at the end: “Hi, I'd like to join ” is followed by the class name.
+  message: z.string().max(300, "Keep this under 300 characters.").transform((v) => v.trimStart()),
   visible: bool,
 });
 
@@ -257,7 +258,7 @@ export const ellaSettingsSchema = z.object({
   guide_text: text(120),
   max_guests: int(1, 50),
   seo_title: text(70),
-  seo_description: text(170),
+  seo_description: text(200),
 });
 
 export const retreatSettingsSchema = z.object({
@@ -273,7 +274,7 @@ export const retreatSettingsSchema = z.object({
   payment: text(200),
   cancellation: text(300),
   seo_title: text(70),
-  seo_description: text(170),
+  seo_description: text(200),
 });
 
 export const donateSettingsSchema = z.object({
@@ -286,7 +287,7 @@ export const donateSettingsSchema = z.object({
   min_gift_lkr: int(0, 1_000_000),
   share_message: text(300),
   seo_title: text(70),
-  seo_description: text(170),
+  seo_description: text(200),
 });
 
 /** Partial: a form may save only some settings (e.g. just the "included" lists). */

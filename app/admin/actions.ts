@@ -19,8 +19,9 @@ import {
 } from "@/lib/admin/schemas";
 
 /* Save / delete / show-hide / reorder for every CMS page. Each call checks the admin login;
-   Row Level Security checks it again in the database. Saving expires the page's cache tag, so
-   the change is live straight away. Cache tags are the page names: "ella", "retreats", "donate". */
+   Row Level Security checks it again in the database. The public pages read Supabase on every
+   visit (lib/cms/*), so a save is live straight away. updateTag(page) refreshes the open admin
+   page with the saved data. */
 
 /** What every admin action returns to the form. */
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string; fields?: Record<string, string> };
@@ -63,8 +64,9 @@ export async function saveRecord(table: TableName, id: string | null, input: unk
 
   if (id !== null) {
     if (!idSchema.safeParse(id).success) return { ok: false, error: "Unknown item." };
-    const { error } = await db.from(table).update(parsed.data).eq("id", id);
+    const { data: saved, error } = await db.from(table).update(parsed.data).eq("id", id).select("id").maybeSingle();
     if (error) return dbError(error);
+    if (!saved) return { ok: false, error: "This item no longer exists. Reload the page." };
     refresh(tagsFor(table));
     return { ok: true, id };
   }
