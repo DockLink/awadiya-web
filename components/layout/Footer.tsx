@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { site } from "@/data/site";
+import { legalPages, site } from "@/data/site";
 import { Logo } from "@/components/ui/Logo";
 import { Container } from "@/components/ui/Section";
 import { Facebook, Instagram, MapPin, Star, WhatsAppIcon, YouTube } from "@/components/ui/Icons";
@@ -139,9 +139,17 @@ export async function Footer() {
       <div className="border-t border-sand/10">
         <Container className="flex flex-col gap-2 py-6 text-sm text-sand/60 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} {site.name}. All rights reserved.</p>
-          <Link href="/privacy" className="hover:text-sand">
-            Privacy policy
-          </Link>
+          <nav aria-label="Policies">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              {legalPages.map(({ label, href }) => (
+                <li key={href}>
+                  <Link href={href} className="hover:text-sand">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </Container>
       </div>
     </footer>

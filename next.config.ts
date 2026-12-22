@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       { source: "/jungle-reset", destination: "/retreats", permanent: true },
       { source: "/about-us", destination: "/our-story", permanent: true },
       { source: "/contact-us", destination: "/contact", permanent: true },
+      { source: "/privacy-policy", destination: "/privacy", permanent: true },
+      { source: "/terms", destination: "/terms-and-conditions", permanent: true },
       { source: "/m/bookings", destination: "/contact", permanent: true },
       { source: "/m/account", destination: "/", permanent: true },
     ];
