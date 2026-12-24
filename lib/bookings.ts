@@ -4,7 +4,7 @@ import { bookingTotal, type Bookable, type BookingValues } from "@/lib/booking";
 import type { BookingStatus } from "@/lib/booking-status";
 
 /**
- * Saves each booking from /book to the `bookings` table, for the CMS dashboard (/admin/bookings).
+ * Saves each booking from /book to the `bookings` table, for the CMS dashboard (/admin/dashboard).
  * Written with the Supabase secret key: guests can't read or write the table themselves.
  * A failure here never stops the booking itself (the email has already gone to the team).
  */

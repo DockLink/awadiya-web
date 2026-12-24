@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveBookingNote, setBookingStatus } from "@/app/admin/bookings/actions";
+import { saveBookingNote, setBookingStatus } from "@/app/admin/dashboard/actions";
 import { ACTION_LABEL, NEXT_STATUSES, STATUS_LABEL, type BookingStatus } from "@/lib/booking-status";
 import { inputCls } from "@/components/admin/fields";
 

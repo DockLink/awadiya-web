@@ -12,6 +12,10 @@ export type DonateSectionKey = (typeof DONATE_SECTION_KEYS)[number];
 export const CAMPAIGN_STATUSES = ["active", "upcoming", "completed"] as const;
 export const GIFT_METHODS = ["bank", "cash", "whatsapp", "online", "other"] as const;
 
+/** Names used in the CMS (Donate and Dashboard). */
+export const CAMPAIGN_STATUS_LABEL: Record<string, string> = { active: "Open for gifts", upcoming: "Starting soon", completed: "Completed" };
+export const GIFT_METHOD_LABEL: Record<string, string> = { bank: "Bank transfer", cash: "Cash", whatsapp: "Arranged on WhatsApp", online: "Online payment", other: "Other" };
+
 export type BankDetails = { accountName: string; bank: string; branch: string; accountNumber: string };
 
 /** What the Donate button needs: bank details and amount choices. */

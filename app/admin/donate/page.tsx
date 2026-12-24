@@ -9,17 +9,18 @@ import type { Row } from "@/components/admin/RecordList";
 
 export const metadata: Metadata = { title: "Donate" };
 
-export default function Page() {
+export default async function Page({ searchParams }: PageProps<"/admin/donate">) {
+  const openGifts = (await searchParams).tab === "gifts";
   return (
     <AdminShell active="/admin/donate" title="Donate" viewHref="/donate">
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
-        <Editor />
+        <Editor openGifts={openGifts} />
       </Suspense>
     </AdminShell>
   );
 }
 
-async function Editor() {
+async function Editor({ openGifts }: { openGifts: boolean }) {
   if (!cmsEnabled) {
     return (
       <p className="rounded-2xl bg-white p-6 ring-1 ring-forest/10">
@@ -64,5 +65,5 @@ async function Editor() {
     faqs: rows(faqs),
     today: todayInSriLanka(new Date()),
   };
-  return <DonateAdmin data={data} />;
+  return <DonateAdmin data={data} openGifts={openGifts} />;
 }
