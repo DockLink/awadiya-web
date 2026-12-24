@@ -2,7 +2,8 @@
  * Booking requests: shared by the booking cards, the /book page (client) and its Server Action.
  * No server-only code here.
  *
- * A booking is a request, not a payment: the team confirms by WhatsApp or email.
+ * A booking is a request the team confirms by WhatsApp or email, or, for Ella classes when
+ * OnePay is set up, paid online straight away (pay = "online", see lib/payments/).
  */
 import type { Day, ImageSrc } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-time";
@@ -98,7 +99,7 @@ export function todayInSriLankaNow() {
 
 /* ---------- Request values ---------- */
 
-export const BOOKING_FIELDS = ["item", "date", "guests", "experience", "name", "phone", "email", "message"] as const;
+export const BOOKING_FIELDS = ["item", "date", "guests", "experience", "name", "phone", "email", "message", "pay"] as const;
 export type BookingField = (typeof BOOKING_FIELDS)[number];
 export type BookingValues = Partial<Record<BookingField, string>>;
 
@@ -106,6 +107,8 @@ export type BookingState =
   | { status: "idle" }
   | { status: "invalid"; errors: Partial<Record<BookingField, string>>; values: BookingValues }
   | { status: "sent"; name: string; reference: string }
+  /** Online payment started: the browser goes to OnePay's page. */
+  | { status: "pay"; url: string; reference: string }
   | { status: "failed"; values: BookingValues; reason: string };
 
 export const MAX_BOOKING_MESSAGE = 2000;
@@ -135,7 +138,10 @@ export function validateSelection(v: BookingValues, item: Bookable | undefined, 
   return errors;
 }
 
-/** Errors for the "Your details" step. */
+/** Ella classes (LKR) can be paid online when OnePay is set up. */
+export const canPayOnline = (item: Bookable | undefined) => item?.kind === "class" && item.currency === "LKR";
+
+/** Errors for the "Your details" step. Paying online needs an email (OnePay sends the receipt there). */
 export function validateDetails(v: BookingValues) {
   const errors: Partial<Record<BookingField, string>> = {};
   const name = v.name?.trim() ?? "";
@@ -147,7 +153,8 @@ export function validateDetails(v: BookingValues) {
   if (!phone) errors.phone = "Please add your WhatsApp or phone number so we can confirm.";
   else if (phone.length > 40 || !/^\+?[\d\s()./-]{6,}$/.test(phone) || phone.replace(/\D/g, "").length < 6)
     errors.phone = "That number doesn’t look right. Include your country code, e.g. +44 7700 900123.";
-  if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) errors.email = "That email address doesn’t look right.";
+  if (!email && v.pay === "online") errors.email = "Please add your email: your payment receipt goes there.";
+  else if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) errors.email = "That email address doesn’t look right.";
   if (message.length > MAX_BOOKING_MESSAGE) errors.message = `Please keep your note under ${MAX_BOOKING_MESSAGE} characters.`;
   return errors;
 }

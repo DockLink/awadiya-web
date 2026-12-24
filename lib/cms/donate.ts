@@ -3,11 +3,9 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { cmsEnabled } from "@/lib/supabase/env";
 import { publicClient } from "@/lib/supabase/public";
-import type { Campaign } from "@/data/campaigns";
 import type { Section } from "@/lib/cms/ella-types";
 import type { ListEntry } from "@/lib/cms/retreat-types";
-import { donateFallback, donateSectionDefaults } from "@/lib/cms/donate-fallback";
-import { DONATE_SECTION_KEYS, type DonateContent, type DonateSectionKey } from "@/lib/cms/donate-types";
+import { DONATE_SECTION_KEYS, type Campaign, type DonateContent, type DonateSectionKey } from "@/lib/cms/donate-types";
 
 /* Row shapes as stored in Supabase (see prisma/schema.prisma). */
 type CampaignRow = {
@@ -19,19 +17,19 @@ type TotalRow = { campaign_id: string; raised_lkr: number; donors: number };
 type SectionRow = { key: string; eyebrow: string; title: string; intro: string; image_url: string; image_alt: string; image_position: string; message: string; visible: boolean };
 type ListRow = { id: string; list_key: string; label: string; title: string; text: string; image_url: string; image_alt: string };
 
+/** A section missing from the database stays hidden instead of showing made-up text. */
+const hiddenSection: Section = { eyebrow: "", title: "", intro: "", image: null, message: "", visible: false };
+
 /**
- * Everything the Donate page shows. Read from Supabase on every visit, so CMS edits and newly
- * recorded gifts show straight away. `cache` shares one read between the parts of a page.
+ * Everything the Donate page shows. Read from Supabase only, on every visit, so CMS edits and
+ * newly recorded gifts show straight away. `cache` shares one read between the parts of a page.
+ * There is no fallback copy: if Supabase can't be read, the page shows app/donate/error.tsx
+ * rather than campaigns or money totals that aren't real.
  */
 export const getDonateContent = cache(async (): Promise<DonateContent> => {
   await connection(); // never prerender: always the current content
-  if (!cmsEnabled) return donateFallback();
-  try {
-    return await loadFromSupabase();
-  } catch (error) {
-    console.error("[cms] Donate content could not be loaded from Supabase; using data/*.ts", error);
-    return donateFallback();
-  }
+  if (!cmsEnabled) throw new Error("[cms] Supabase isn't configured: the Donate page has no content (see docs/cms-setup.md).");
+  return loadFromSupabase();
 });
 
 async function loadFromSupabase(): Promise<DonateContent> {
@@ -48,10 +46,10 @@ async function loadFromSupabase(): Promise<DonateContent> {
     if (r.error) throw r.error;
   }
 
-  const fallback = donateFallback();
   const st = settings.data;
+  if (!st) throw new Error("[cms] donate_settings is empty: run `yarn db:seed` (see docs/cms-setup.md).");
 
-  const sectionMap: Record<DonateSectionKey, Section> = { ...donateSectionDefaults };
+  const sectionMap = Object.fromEntries(DONATE_SECTION_KEYS.map((k) => [k, hiddenSection])) as Record<DonateSectionKey, Section>;
   for (const row of (sections.data ?? []) as SectionRow[]) {
     if (!(DONATE_SECTION_KEYS as readonly string[]).includes(row.key)) continue;
     sectionMap[row.key as DonateSectionKey] = {
@@ -73,20 +71,17 @@ async function loadFromSupabase(): Promise<DonateContent> {
       .map((l) => ({ id: l.id, label: l.label, title: l.title, text: l.text, image: l.image_url || null, imageAlt: l.image_alt }));
 
   return {
-    source: "cms",
-    settings: st
-      ? {
-          bank: { accountName: st.bank_account_name, bank: st.bank_name, branch: st.bank_branch, accountNumber: st.bank_account_number },
-          bankNote: st.bank_note,
-          presets: (st.gift_presets ?? []).length ? st.gift_presets : fallback.settings.presets,
-          minLkr: st.min_gift_lkr,
-          shareMessage: st.share_message,
-          seoTitle: st.seo_title || fallback.settings.seoTitle,
-          seoDescription: st.seo_description || fallback.settings.seoDescription,
-        }
-      : fallback.settings,
+    settings: {
+      bank: { accountName: st.bank_account_name, bank: st.bank_name, branch: st.bank_branch, accountNumber: st.bank_account_number },
+      bankNote: st.bank_note,
+      presets: st.gift_presets ?? [],
+      minLkr: st.min_gift_lkr,
+      shareMessage: st.share_message,
+      seoTitle: st.seo_title,
+      seoDescription: st.seo_description,
+    },
     sections: sectionMap,
-    campaigns: ((campaigns.data ?? []) as CampaignRow[]).map((c) => {
+    campaigns: ((campaigns.data ?? []) as CampaignRow[]).map((c): Campaign => {
       const t = totalBy.get(c.id);
       return {
         id: c.id,

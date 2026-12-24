@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import heroFallback from "@/public/images/donate/hero.jpg";
 import { site } from "@/data/site";
-import { campaignProgress } from "@/data/campaigns";
 import { getDonateContent } from "@/lib/cms/donate";
-import type { DonateContent } from "@/lib/cms/donate-types";
+import { campaignProgress, type DonateContent } from "@/lib/cms/donate-types";
 import { placeholderFor } from "@/lib/cms/ella-types";
 import { formatLkr } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
@@ -20,8 +18,8 @@ import { CampaignCard } from "@/components/donate/CampaignCard";
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getDonateContent();
   return {
-    title: settings.seoTitle,
-    description: settings.seoDescription,
+    title: settings.seoTitle || "Donate",
+    description: settings.seoDescription || undefined,
     alternates: { canonical: "/donate" },
     openGraph: {
       title: "Give with Avadiya",
@@ -64,8 +62,8 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        image={hero.image?.src ?? heroFallback}
-        alt={hero.image?.alt ?? "A family planting a young tree together in the Avadiya garden"}
+        image={hero.image?.src}
+        alt={hero.image?.alt ?? ""}
         position={hero.image?.position || "50% 35%"}
         eyebrow={hero.eyebrow}
         title={<span className="text-balance">{hero.title}</span>}

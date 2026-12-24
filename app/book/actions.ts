@@ -5,9 +5,14 @@ import { site } from "@/data/site";
 import { getAllBookables } from "@/lib/booking-catalog";
 import { rateLimited, sendEmail } from "@/lib/mail";
 import { nowInSriLanka } from "@/lib/class-time";
+import { onepayConfigured } from "@/lib/payments/onepay";
+import { startClassPayment } from "@/lib/payments/class-payments";
+import { recordBooking } from "@/lib/bookings";
 import {
   BOOKING_FIELDS,
   bookingSummary,
+  bookingTotal,
+  canPayOnline,
   describeBooking,
   validateDetails,
   validateSelection,
@@ -15,10 +20,10 @@ import {
   type BookingValues,
 } from "@/lib/booking";
 
-/** Short reference the guest can quote, e.g. "AV-7K3Q9". */
-function makeReference() {
+/** Short reference the guest can quote, e.g. "AV-7K3Q9". Online payments use 8 characters: OnePay wants at least 10 in all. */
+function makeReference(length = 5) {
   const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
   return `AV-${Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("")}`;
 }
 
@@ -47,6 +52,37 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
     return { status: "failed", values, reason: "You’ve sent several requests in a short time. Please send this one on WhatsApp instead." };
   }
 
+  // Pay now: Ella classes in LKR, when OnePay is set up. The amount comes from the CMS, never the browser.
+  if (values.pay === "online") {
+    if (!canPayOnline(item) || !onepayConfigured()) {
+      return { status: "failed", values: { ...values, pay: "later" }, reason: "Online payment isn’t available for this booking. You can send it as a request instead." };
+    }
+    const guests = Number(values.guests);
+    const reference = makeReference(8);
+    try {
+      const url = await startClassPayment({
+        reference,
+        itemId: item.id,
+        description: describeBooking(item, values),
+        summary: bookingSummary(item, values),
+        guests,
+        totalLkr: bookingTotal(item, guests),
+        name: values.name ?? "",
+        phone: values.phone ?? "",
+        email: values.email ?? "",
+      });
+      await recordBooking({ item, values, reference, payment: "online", status: "awaiting_payment" });
+      return { status: "pay", url, reference };
+    } catch (err) {
+      console.error("[booking] online payment could not start", err);
+      return {
+        status: "failed",
+        values: { ...values, pay: "later" },
+        reason: "We couldn’t start the card payment just now. Nothing was charged. Send it as a request instead, or try again in a minute.",
+      };
+    }
+  }
+
   if (!process.env.RESEND_API_KEY) {
     console.error("[booking] RESEND_API_KEY is not set; booking request not sent.");
     return { status: "failed", values, reason: "Our booking form can’t send right now. Your details are safe: send the same request on WhatsApp in one tap." };
@@ -69,6 +105,9 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
     console.error("[booking] send failed", err);
     return { status: "failed", values, reason: "We couldn’t send your request just now. Nothing is lost: send it on WhatsApp in one tap." };
   }
+
+  // Saved for the CMS dashboard only after the team email went out (otherwise the guest is told to use WhatsApp).
+  await recordBooking({ item, values, reference, payment: "later", status: "new" });
 
   // Confirmation to the guest needs a verified sending domain (CONTACT_FROM_EMAIL). Failure here is not fatal.
   if (process.env.CONTACT_FROM_EMAIL && values.email) {

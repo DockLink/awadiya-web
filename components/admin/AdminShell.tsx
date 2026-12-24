@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { signOut } from "@/app/admin/login/actions";
 
 const pages = [
+  { href: "/admin/dashboard", label: "Dashboard", ready: true },
   { href: "/admin/ella", label: "Ella Classes", ready: true },
   { href: "/admin/retreats", label: "Retreats", ready: true },
   { href: "#", label: "Home", ready: false },

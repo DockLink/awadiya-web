@@ -173,7 +173,6 @@ export function DonateButton({ campaign, giving, remaining, impact = [], label =
                   <WhatsAppIcon /> Arrange it on WhatsApp
                 </a>
               </div>
-              <p className="mt-4 text-center text-xs text-muted">Online card payments are coming soon.</p>
             </>
           ) : (
             <div className="mt-6">

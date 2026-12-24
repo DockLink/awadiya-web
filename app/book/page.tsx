@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getAllBookables } from "@/lib/booking-catalog";
+import { onepayConfigured } from "@/lib/payments/onepay";
 import { Container } from "@/components/ui/Section";
 import { BookingCheckout } from "@/components/booking/BookingCheckout";
 
@@ -26,15 +27,20 @@ function CheckoutFallback() {
 
 export default async function Page() {
   const items = await getAllBookables();
+  const onlinePay = onepayConfigured();
   return (
     <div className="pb-24 pt-28 sm:pt-32">
       <Container>
         <p className="text-xs font-medium uppercase tracking-[0.22em] text-moss">Book with Avadiya</p>
         <h1 className="mt-3 text-5xl leading-[1.05] sm:text-6xl">Hold your place</h1>
-        <p className="mt-4 max-w-xl text-lg text-muted">Three short steps. Nothing is paid now: we confirm your place with you first.</p>
+        <p className="mt-4 max-w-xl text-lg text-muted">
+          {onlinePay
+            ? "Three short steps. Pay for an Ella class by card now, or send a request and we confirm your place with you first."
+            : "Three short steps. Nothing is paid now: we confirm your place with you first."}
+        </p>
         <div className="mt-12">
           <Suspense fallback={<CheckoutFallback />}>
-            <BookingCheckout items={items} />
+            <BookingCheckout items={items} onlinePay={onlinePay} />
           </Suspense>
         </div>
       </Container>

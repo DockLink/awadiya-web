@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { saveSettings } from "@/app/admin/actions";
-import { DONATE_SECTION_KEYS, type DonateSectionKey } from "@/lib/cms/donate-types";
+import { CAMPAIGN_STATUS_LABEL as STATUS_LABEL, DONATE_SECTION_KEYS, GIFT_METHOD_LABEL as METHOD_LABEL, type DonateSectionKey } from "@/lib/cms/donate-types";
 import { formatLkr } from "@/lib/format";
 import { RecordList, type Row } from "@/components/admin/RecordList";
 import { SingleForm } from "@/components/admin/SingleForm";
@@ -33,9 +33,6 @@ type Tab = (typeof TABS)[number]["id"];
 
 const published: Field = { name: "published", label: "Show on the site", type: "checkbox" };
 
-const STATUS_LABEL: Record<string, string> = { active: "Open for gifts", upcoming: "Starting soon", completed: "Completed" };
-const METHOD_LABEL: Record<string, string> = { bank: "Bank transfer", cash: "Cash", whatsapp: "Arranged on WhatsApp", online: "Online payment", other: "Other" };
-
 const SECTION_INFO: Record<DonateSectionKey, SectionInfo> = {
   hero: { label: "Top of the page", image: true, message: "WhatsApp message for “Ask us anything”", alwaysShown: true },
   promises: { label: "Promises strip", titleOnly: true, hint: "The heading is read by screen readers only. The promises are in the Promises tab." },
@@ -61,8 +58,9 @@ function totalsByCampaign(donations: Row[]) {
   return totals;
 }
 
-export function DonateAdmin({ data }: { data: DonateAdminData }) {
-  const [tab, setTab] = useState<Tab>("campaigns");
+/** `openGifts`: start on the Gifts tab (the Dashboard links there). */
+export function DonateAdmin({ data, openGifts = false }: { data: DonateAdminData; openGifts?: boolean }) {
+  const [tab, setTab] = useState<Tab>(openGifts ? "gifts" : "campaigns");
   const [campaignFilter, setCampaignFilter] = useState("");
   const totals = totalsByCampaign(data.donations);
   const campaignOptions = data.campaigns.map((c) => ({ value: c.id, label: `${c.title}${c.published ? "" : " (hidden)"}` }));

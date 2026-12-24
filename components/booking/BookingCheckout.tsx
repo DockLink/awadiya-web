@@ -10,6 +10,7 @@ import {
   BOOKING_EXPERIENCE,
   bookingSummary,
   bookingTotal,
+  canPayOnline,
   classWhen,
   describeBooking,
   firstOpenDay,
@@ -67,9 +68,10 @@ const ErrorText = ({ id, children }: { id?: string; children: ReactNode }) => (
 /**
  * The booking page: choose → details → review & send. Pre-filled from the URL the
  * booking cards link to: /book?item=retreat:awakening-2026-12&guests=2
- * Sends a request (no payment) to the Server Action in app/book/actions.ts.
+ * Sends a request (no payment) to the Server Action in app/book/actions.ts, or, for an Ella
+ * class when `onlinePay` is on, starts a OnePay card payment and sends the browser there.
  */
-export function BookingCheckout({ items }: { items: Bookable[] }) {
+export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[]; onlinePay?: boolean }) {
   const params = useSearchParams();
   const uid = useId();
   const id = (f: string) => `${uid}-${f}`;
@@ -85,6 +87,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
   const [pickedDate, setPickedDate] = useState(params.get("date") ?? "");
   const [experience, setExperience] = useState("");
   const [details, setDetails] = useState({ name: "", phone: "", email: "", message: "" });
+  const [payChoice, setPayChoice] = useState<"online" | "later">("online");
   const [errors, setErrors] = useState<Partial<Record<BookingField, string>>>({});
   const [step, setStep] = useState<StepId>(initialItem ? (initialItem.dates.mode === "weekly" && !params.get("date") ? "booking" : "details") : "booking");
   const startedAt = useRef(0);
@@ -94,7 +97,9 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
   const item = items.find((i) => i.id === itemId);
   // A class with no day picked yet defaults to the next day it can still be booked.
   const date = item?.dates.mode === "weekly" ? pickedDate || firstOpenDay(now, item) || "" : "";
-  const values: BookingValues = { item: itemId, guests: String(guests), date, experience, ...details };
+  const offerPay = onlinePay && canPayOnline(item);
+  const payNow = offerPay && payChoice === "online";
+  const values: BookingValues = { item: itemId, guests: String(guests), date, experience, ...details, pay: payNow ? "online" : "later" };
   const index = STEPS.findIndex((s) => s.id === step);
 
   useEffect(() => {
@@ -107,6 +112,11 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
     headingRef.current?.focus({ preventScroll: true });
     headingRef.current?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [step]);
+
+  // Payment started: go to OnePay's secure page.
+  useEffect(() => {
+    if (state.status === "pay") window.location.assign(state.url);
+  }, [state]);
 
   // Server said something is off: show its errors on the right step.
   useEffect(() => {
@@ -152,6 +162,21 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
     if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }));
   };
   const describedBy = (f: BookingField, hint = false) => (errors[f] ? `${id(f)}-error` : hint ? `${id(f)}-hint` : undefined);
+
+  if (state.status === "pay") {
+    return (
+      <div role="status" className="mx-auto max-w-2xl rounded-3xl bg-white p-8 text-center ring-1 ring-forest/10 sm:p-12">
+        <p className="font-serif text-3xl text-forest">Taking you to secure payment…</p>
+        <p className="mt-3 text-muted">
+          Your reference is <span className="font-semibold tracking-wider text-forest">{state.reference}</span>. If nothing happens,{" "}
+          <a href={state.url} className="font-medium text-clay underline-offset-4 hover:underline">
+            continue to OnePay
+          </a>
+          .
+        </p>
+      </div>
+    );
+  }
 
   if (state.status === "sent") {
     return <Confirmed name={state.name} reference={state.reference} item={item} values={values} />;
@@ -203,6 +228,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
           <input type="hidden" name="phone" value={details.phone} />
           <input type="hidden" name="email" value={details.email} />
           <input type="hidden" name="message" value={details.message} />
+          <input type="hidden" name="pay" value={values.pay} />
           <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
             <label>
               Leave this empty <input type="text" name="website" tabIndex={-1} autoComplete="off" />
@@ -302,7 +328,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
                 <Field id={id("phone")} label="WhatsApp or phone" error={errors.phone} hint="With country code, e.g. +44 7700 900123">
                   <input id={id("phone")} className={input} type="tel" inputMode="tel" value={details.phone} onChange={setDetail("phone")} autoComplete="tel" required aria-invalid={Boolean(errors.phone)} aria-describedby={describedBy("phone", true)} />
                 </Field>
-                <Field id={id("email")} label="Email" optional error={errors.email} hint="For a copy of your request">
+                <Field id={id("email")} label="Email" optional={!payNow} error={errors.email} hint={payNow ? "Your payment receipt goes here" : "For a copy of your request"}>
                   <input id={id("email")} className={input} type="email" inputMode="email" value={details.email} onChange={setDetail("email")} autoComplete="email" aria-invalid={Boolean(errors.email)} aria-describedby={describedBy("email", true)} />
                 </Field>
                 <div className="sm:col-span-2">
@@ -322,7 +348,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
           {step === "review" && item && (
             <section aria-labelledby={id("h-review")} className="scroll-mt-28 animate-[step-in_0.45s_ease-out_both]">
               <h2 id={id("h-review")} ref={headingRef} tabIndex={-1} className="text-4xl outline-none">
-                Check and send
+                {payNow ? "Check and pay" : "Check and send"}
               </h2>
               <dl className="mt-8 divide-y divide-forest/10 rounded-2xl bg-white ring-1 ring-forest/10">
                 <ReviewRow label="Booking" value={describeBooking(item, values)} onEdit={() => go("booking")} />
@@ -332,12 +358,39 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
                 {details.message && <ReviewRow label="Note" value={details.message} onEdit={() => go("details")} />}
               </dl>
 
-              <div className="mt-6 rounded-2xl bg-forest p-6 text-sand">
-                <p className="font-medium">Nothing is paid now.</p>
-                <p className="mt-1 text-sm text-sand/80">
-                  We check your place and reply on WhatsApp or email with the confirmation and how to pay. {site.replyTime}
-                </p>
-              </div>
+              {offerPay ? (
+                <fieldset className="mt-6">
+                  <legend className="text-sm font-medium text-forest">How would you like to pay?</legend>
+                  <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                    {(
+                      [
+                        ["online", "Pay now by card", `${formatMoney(bookingTotal(item, guests), item.currency)}, securely with OnePay. Your place is booked straight away.`],
+                        ["later", "Send a request, pay later", "We confirm your place on WhatsApp or email first. Pay at the shala."],
+                      ] as const
+                    ).map(([value, title, text]) => (
+                      <label
+                        key={value}
+                        className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest/30 ${
+                          payChoice === value ? "border-forest bg-white ring-2 ring-forest/15" : "border-forest/15 bg-white/60 hover:border-forest/40"
+                        }`}
+                      >
+                        <input type="radio" name="pay_choice" value={value} checked={payChoice === value} onChange={() => (setPayChoice(value), setErrors((x) => ({ ...x, email: undefined })))} className="mt-1 accent-forest" />
+                        <span>
+                          <span className="block font-medium text-ink">{title}</span>
+                          <span className="mt-0.5 block text-sm text-muted">{text}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
+                <div className="mt-6 rounded-2xl bg-forest p-6 text-sand">
+                  <p className="font-medium">Nothing is paid now.</p>
+                  <p className="mt-1 text-sm text-sand/80">
+                    We check your place and reply on WhatsApp or email with the confirmation and how to pay. {site.replyTime}
+                  </p>
+                </div>
+              )}
 
               {state.status === "failed" && (
                 <div role="alert" className="mt-6 rounded-2xl border border-clay/30 bg-clay/5 p-5">
@@ -350,7 +403,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
 
               <StepActions onBack={() => go("details")}>
                 <button type="submit" disabled={pending} className={`${primaryBtn} disabled:opacity-60`}>
-                  {pending ? "Sending…" : "Send booking request"}
+                  {pending ? (payNow ? "Starting payment…" : "Sending…") : payNow ? `Pay ${formatMoney(bookingTotal(item, guests), item.currency)}` : "Send booking request"}
                   {!pending && <ArrowRight className="size-4" />}
                 </button>
               </StepActions>
@@ -365,7 +418,7 @@ export function BookingCheckout({ items }: { items: Bookable[] }) {
         </form>
       </div>
 
-      <Summary item={item} guests={guests} date={date} />
+      <Summary item={item} guests={guests} date={date} payNow={payNow} />
     </div>
   );
 }
@@ -452,7 +505,7 @@ function ItemChooser({ items, value, date, onChange }: { items: Bookable[]; valu
   );
 }
 
-function Summary({ item, guests, date }: { item?: Bookable; guests: number; date: string }) {
+function Summary({ item, guests, date, payNow }: { item?: Bookable; guests: number; date: string; payNow: boolean }) {
   return (
     <aside aria-label="Your booking" className="lg:sticky lg:top-28 lg:self-start">
       <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-forest/10">
@@ -475,7 +528,7 @@ function Summary({ item, guests, date }: { item?: Bookable; guests: number; date
                 {item.priceNote && <p className="text-xs text-muted">{item.priceNote[0].toUpperCase() + item.priceNote.slice(1)}</p>}
                 {item.offer && <p className="rounded-lg bg-clay/10 px-3 py-2 text-xs font-medium text-clay-dark">{item.offer}, applied when we confirm</p>}
                 <div className="flex justify-between border-t border-forest/10 pt-3 text-base">
-                  <dt className="font-medium text-forest">Estimated total</dt>
+                  <dt className="font-medium text-forest">{payNow ? "Total" : "Estimated total"}</dt>
                   <dd className="font-semibold tabular-nums text-forest">{formatMoney(bookingTotal(item, guests), item.currency)}</dd>
                 </div>
               </dl>
@@ -489,7 +542,10 @@ function Summary({ item, guests, date }: { item?: Bookable; guests: number; date
         )}
       </div>
       <ul className="mt-5 space-y-2.5 px-1 text-sm text-muted">
-        {["Nothing is paid now", "A real person confirms your place", "We usually reply within 24 hours"].map((t) => (
+        {(payNow
+          ? ["Card payment on OnePay’s secure page", "Your place is booked once it goes through", "We never see or store your card details"]
+          : ["Nothing is paid now", "A real person confirms your place", "We usually reply within 24 hours"]
+        ).map((t) => (
           <li key={t} className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-moss" /> {t}
           </li>
