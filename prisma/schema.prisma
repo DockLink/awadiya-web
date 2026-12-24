@@ -404,7 +404,7 @@ model Donation {
 
 // ============================================================ Online payments (OnePay)
 
-/// One online card payment for an Ella class booking. Created before the guest goes to OnePay;
+/// One online card payment: a booking on /book (item_id "class:…" / "retreat:…") or a gift on /donate (item_id "donation:<campaign id>"). Created before the guest goes to OnePay;
 /// marked paid only after OnePay's own status API confirms the amount and currency.
 /// Server only: RLS on, no policies, so only the Supabase secret key (lib/supabase/admin.ts) reaches it.
 model OnlinePayment {

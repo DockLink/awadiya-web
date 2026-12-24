@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Section";
 import { Check, WhatsAppIcon } from "@/components/ui/Icons";
 import { site } from "@/data/site";
 import { waLink } from "@/lib/whatsapp";
-import { findPayment, logPaymentEvent, settlePayment, type SettleResult } from "@/lib/payments/class-payments";
+import { findPayment, logPaymentEvent, settlePayment, type SettleResult } from "@/lib/payments/online-payments";
 
 export const metadata: Metadata = {
   title: "Your payment",
@@ -17,7 +17,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?
 /**
  * Where OnePay sends the guest after paying: /book/return?ref=AV-…, plus OnePay's own
  * parameters (onepay_transaction_id, status, …). Nothing in the URL is trusted: the payment
- * is checked with OnePay's status API (lib/payments/class-payments.ts).
+ * is checked with OnePay's status API (lib/payments/online-payments.ts).
  */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   }
 
   const ref = payment?.reference ?? reference;
-  const retry = payment ? `/book?${new URLSearchParams({ item: payment.item_id, guests: String(payment.guests) })}` : "/book";
+  const retry = payment?.item_id.startsWith("donation:") ? "/donate#campaigns" : payment ? `/book?${new URLSearchParams({ item: payment.item_id, guests: String(payment.guests) })}` : "/book";
   const wa = waLink(`Hi, about my booking${ref ? ` ${ref}` : ""}: `);
 
   const view = {

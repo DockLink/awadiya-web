@@ -4,7 +4,7 @@ import { supabaseUrl } from "@/lib/supabase/env";
 
 /**
  * Server-only client with the Supabase secret key: Row Level Security does NOT apply.
- * Only for tables no visitor may read (online_payments, payment_events). Never pass it
+ * Only for tables no visitor may read (online_payments, payment_events, bookings, donations). Never pass it
  * data from a visitor without checking it first.
  */
 export function adminClient() {

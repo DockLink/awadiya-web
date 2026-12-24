@@ -7,7 +7,7 @@ import { BookingCheckout } from "@/components/booking/BookingCheckout";
 
 export const metadata: Metadata = {
   title: "Book your place",
-  description: "Request a place on an Avadiya retreat or a yoga class in Ella. Nothing is paid now: we confirm with you first.",
+  description: "Book a place on an Avadiya retreat or a yoga class in Ella: pay by card now, or send a request and we confirm with you first.",
   alternates: { canonical: "/book" },
   robots: { index: false, follow: true },
 };
@@ -35,7 +35,7 @@ export default async function Page() {
         <h1 className="mt-3 text-5xl leading-[1.05] sm:text-6xl">Hold your place</h1>
         <p className="mt-4 max-w-xl text-lg text-muted">
           {onlinePay
-            ? "Three short steps. Pay for an Ella class by card now, or send a request and we confirm your place with you first."
+            ? "Three short steps. Pay by card now and your place is booked, or send a request and we confirm your place with you first."
             : "Three short steps. Nothing is paid now: we confirm your place with you first."}
         </p>
         <div className="mt-12">

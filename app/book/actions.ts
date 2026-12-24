@@ -6,7 +6,7 @@ import { getAllBookables } from "@/lib/booking-catalog";
 import { rateLimited, sendEmail } from "@/lib/mail";
 import { nowInSriLanka } from "@/lib/class-time";
 import { onepayConfigured } from "@/lib/payments/onepay";
-import { startClassPayment } from "@/lib/payments/class-payments";
+import { startPayment } from "@/lib/payments/online-payments";
 import { recordBooking } from "@/lib/bookings";
 import {
   BOOKING_FIELDS,
@@ -52,7 +52,7 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
     return { status: "failed", values, reason: "You’ve sent several requests in a short time. Please send this one on WhatsApp instead." };
   }
 
-  // Pay now: Ella classes in LKR, when OnePay is set up. The amount comes from the CMS, never the browser.
+  // Pay now (Ella classes in LKR, retreats in USD), when OnePay is set up. The amount comes from the CMS, never the browser.
   if (values.pay === "online") {
     if (!canPayOnline(item) || !onepayConfigured()) {
       return { status: "failed", values: { ...values, pay: "later" }, reason: "Online payment isn’t available for this booking. You can send it as a request instead." };
@@ -60,13 +60,15 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
     const guests = Number(values.guests);
     const reference = makeReference(8);
     try {
-      const url = await startClassPayment({
+      const url = await startPayment({
         reference,
         itemId: item.id,
         description: describeBooking(item, values),
         summary: bookingSummary(item, values),
         guests,
-        totalLkr: bookingTotal(item, guests),
+        total: bookingTotal(item, guests),
+        currency: item.currency,
+        returnPath: "/book/return",
         name: values.name ?? "",
         phone: values.phone ?? "",
         email: values.email ?? "",

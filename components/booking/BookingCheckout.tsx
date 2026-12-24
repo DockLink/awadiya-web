@@ -69,7 +69,7 @@ const ErrorText = ({ id, children }: { id?: string; children: ReactNode }) => (
  * The booking page: choose → details → review & send. Pre-filled from the URL the
  * booking cards link to: /book?item=retreat:awakening-2026-12&guests=2
  * Sends a request (no payment) to the Server Action in app/book/actions.ts, or, for an Ella
- * class when `onlinePay` is on, starts a OnePay card payment and sends the browser there.
+ * class or a retreat when `onlinePay` is on, starts a OnePay card payment and sends the browser there.
  */
 export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[]; onlinePay?: boolean }) {
   const params = useSearchParams();
@@ -365,7 +365,11 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
                     {(
                       [
                         ["online", "Pay now by card", `${formatMoney(bookingTotal(item, guests), item.currency)}, securely with OnePay. Your place is booked straight away.`],
-                        ["later", "Send a request, pay later", "We confirm your place on WhatsApp or email first. Pay at the shala."],
+                        [
+                          "later",
+                          "Send a request, pay later",
+                          `We confirm your place on WhatsApp or email first${item.kind === "class" ? ". Pay at the shala." : ", with how to pay."}${item.offer ? ` ${item.offer} applies.` : ""}`,
+                        ],
                       ] as const
                     ).map(([value, title, text]) => (
                       <label
@@ -526,7 +530,11 @@ function Summary({ item, guests, date, payNow }: { item?: Bookable; guests: numb
                   <dd className="tabular-nums text-ink">{formatMoney(bookingTotal(item, guests), item.currency)}</dd>
                 </div>
                 {item.priceNote && <p className="text-xs text-muted">{item.priceNote[0].toUpperCase() + item.priceNote.slice(1)}</p>}
-                {item.offer && <p className="rounded-lg bg-clay/10 px-3 py-2 text-xs font-medium text-clay-dark">{item.offer}, applied when we confirm</p>}
+                {item.offer && (
+                  <p className="rounded-lg bg-clay/10 px-3 py-2 text-xs font-medium text-clay-dark">
+                    {payNow ? `${item.offer}: to use it, choose “Send a request” and we apply it when we confirm` : `${item.offer}, applied when we confirm`}
+                  </p>
+                )}
                 <div className="flex justify-between border-t border-forest/10 pt-3 text-base">
                   <dt className="font-medium text-forest">{payNow ? "Total" : "Estimated total"}</dt>
                   <dd className="font-semibold tabular-nums text-forest">{formatMoney(bookingTotal(item, guests), item.currency)}</dd>
