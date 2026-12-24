@@ -83,7 +83,7 @@ export function DayPicker({
   const today = useToday();
   const days = today ? upcomingDays(today, daysAhead) : [];
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="text-sm font-medium text-forest">{label}</legend>
       <div className="no-scrollbar -mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
         {today === null
