@@ -3,17 +3,20 @@ import { site } from "@/data/site";
 import { sendEmail } from "@/lib/mail";
 import { adminClient } from "@/lib/supabase/admin";
 import { markBookingPaid } from "@/lib/bookings";
-import { createCheckout, getTransactionStatus, toAmount, type TxnStatus } from "@/lib/payments/onepay";
+import { createCheckout, getTransactionStatus, toAmount, type PayCurrency, type TxnStatus } from "@/lib/payments/onepay";
 
 /**
- * Paying for an Ella class online:
+ * Online card payments with OnePay, for bookings on /book (Ella classes and retreats) and for
+ * gifts on /donate:
  *
  *   start   → row 'created' → OnePay checkout → guest pays on OnePay's page
- *   settle  ← return page (/book/return) and OnePay's callback both call it
+ *   settle  ← return page (/book/return or /donate/return) and OnePay's callback both call it
  *
  * A payment counts as paid only when OnePay's status API says so for the transaction bound to
- * this booking, with the same amount and currency. settle() is idempotent: the callback and the
- * return page may both run it, and only the first one to mark it paid sends the emails.
+ * this row, with the same amount and currency. settle() is idempotent: the callback and the
+ * return page may both run it, and only the first one to mark it paid records it and sends the emails.
+ *
+ * item_id says what was paid for: "class:…" / "retreat:…" (a booking) or "donation:<campaign id>".
  */
 
 export type PaymentRow = {
@@ -35,25 +38,31 @@ export type PaymentRow = {
 
 const COLUMNS = "id, reference, item_id, description, summary, guests, amount, currency, name, phone, email, status, provider_txn_id, paid_at";
 
+const DONATION_PREFIX = "donation:";
+export const donationItemId = (campaignId: string) => `${DONATION_PREFIX}${campaignId}`;
+export const isDonation = (p: Pick<PaymentRow, "item_id">) => p.item_id.startsWith(DONATION_PREFIX);
+
 /** Where OnePay sends the guest back to. Must be public HTTPS (a tunnel when testing locally). */
-export function returnUrl(reference: string) {
+export function returnUrl(path: "/book/return" | "/donate/return", reference: string) {
   const base = (process.env.ONEPAY_SITE_URL || site.url).replace(/\/+$/, "");
-  return `${base}/book/return?ref=${encodeURIComponent(reference)}`;
+  return `${base}${path}?ref=${encodeURIComponent(reference)}`;
 }
 
-export async function startClassPayment(p: {
+export async function startPayment(p: {
   reference: string;
   itemId: string;
   description: string;
   summary: string;
   guests: number;
-  totalLkr: number;
+  total: number;
+  currency: PayCurrency;
   name: string;
   phone: string;
   email: string;
+  returnPath: "/book/return" | "/donate/return";
 }) {
   const db = adminClient();
-  const amount = toAmount(p.totalLkr);
+  const amount = toAmount(p.total);
   const { data: row, error } = await db
     .from("online_payments")
     .insert({
@@ -63,7 +72,7 @@ export async function startClassPayment(p: {
       summary: p.summary,
       guests: p.guests,
       amount,
-      currency: "LKR",
+      currency: p.currency,
       name: p.name,
       phone: p.phone,
       email: p.email,
@@ -74,12 +83,13 @@ export async function startClassPayment(p: {
 
   try {
     const checkout = await createCheckout({
-      amountLkr: p.totalLkr,
+      amount: p.total,
+      currency: p.currency,
       reference: p.reference,
       name: p.name,
       email: p.email,
       phone: p.phone,
-      returnUrl: returnUrl(p.reference),
+      returnUrl: returnUrl(p.returnPath, p.reference),
       additionalData: p.reference,
     });
     await db.from("online_payments").update({ provider_txn_id: checkout.txnId ?? null, raw_create: checkout.raw }).eq("id", row.id);
@@ -156,10 +166,91 @@ export async function settlePayment(payment: PaymentRow, candidateTxnId?: string
     return error.code === "23505" ? "mismatch" : "unavailable";
   }
   if (won?.length) {
-    await markBookingPaid(payment.reference, paidAt);
-    await sendPaidEmails(won[0] as PaymentRow, txnId, via);
+    const paid = won[0] as PaymentRow;
+    if (isDonation(paid)) {
+      await recordOnlineDonation(paid, txnId);
+      await sendDonationEmails(paid, txnId, via);
+    } else {
+      await markBookingPaid(payment.reference, paidAt);
+      await sendPaidEmails(paid, txnId, via);
+    }
   }
   return "paid";
+}
+
+/**
+ * A paid online gift goes into `donations` (method "online", confirmed), so the campaign total
+ * and the CMS Dashboard update by themselves. Only the caller that marked the payment paid gets
+ * here, and the reference is checked first, so a gift is never counted twice.
+ */
+async function recordOnlineDonation(p: PaymentRow, txnId: string) {
+  const db = adminClient();
+  try {
+    const { data: existing } = await db.from("donations").select("id").eq("reference", p.reference).maybeSingle();
+    if (existing) return;
+    const { error } = await db.from("donations").insert({
+      campaign_id: p.item_id.slice(DONATION_PREFIX.length),
+      amount_lkr: Math.round(Number(p.amount)),
+      donors: 1,
+      donor_name: p.name,
+      method: "online",
+      reference: p.reference,
+      confirmed: true,
+      note: `Paid online with OnePay (transaction ${txnId}). ${p.email} · ${p.phone}`.slice(0, 2000),
+    });
+    if (error) console.error(`[payments] ${p.reference} paid, but the gift could not be recorded`, error.message);
+  } catch (err) {
+    console.error(`[payments] ${p.reference} paid, but the gift could not be recorded`, err);
+  }
+}
+
+const mailFrom = () => process.env.CONTACT_FROM_EMAIL || "Avadiya website <onboarding@resend.dev>";
+const teamTo = () => process.env.CONTACT_TO_EMAIL || site.email;
+const paidText = (p: PaymentRow) => `${p.currency} ${Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+const testTag = () => (process.env.ONEPAY_TEST_MODE === "1" ? "[TEST] " : "");
+
+async function sendDonationEmails(p: PaymentRow, txnId: string, via: string) {
+  if (!process.env.RESEND_API_KEY) {
+    console.error(`[payments] gift ${p.reference} paid, but RESEND_API_KEY is not set: no emails sent.`);
+    return;
+  }
+  const to = teamTo();
+  const from = mailFrom();
+  const paid = paidText(p);
+  try {
+    await sendEmail({
+      from,
+      to: [to],
+      reply_to: p.email,
+      subject: `${testTag()}Online gift ${p.reference}: ${paid} to ${p.description} – ${p.name}`,
+      text: `${p.summary}\n\nPaid online: ${paid}\nOnePay transaction: ${txnId} (confirmed via ${via})\nReference: ${p.reference}\n\nAdded to the campaign total (CMS → Dashboard → Gifts).`,
+    });
+  } catch (err) {
+    console.error("[payments] team email failed", err);
+  }
+  if (!process.env.CONTACT_FROM_EMAIL) return;
+  try {
+    await sendEmail({
+      from,
+      to: [p.email],
+      reply_to: to,
+      subject: `${testTag()}Thank you for your gift to ${p.description} (${p.reference})`,
+      text: [
+        `Hi ${p.name.split(" ")[0]},`,
+        "",
+        `Thank you! Your gift of ${paid} to "${p.description}" went through.`,
+        "It has been added to the campaign total.",
+        "",
+        `Reference: ${p.reference}`,
+        `Questions? WhatsApp us: ${site.phoneDisplay} (https://wa.me/${site.whatsapp}).`,
+        "",
+        "With gratitude,",
+        "Avadiya",
+      ].join("\n"),
+    });
+  } catch (err) {
+    console.error("[payments] donor email failed", err);
+  }
 }
 
 async function sendPaidEmails(p: PaymentRow, txnId: string, via: string) {
@@ -167,10 +258,10 @@ async function sendPaidEmails(p: PaymentRow, txnId: string, via: string) {
     console.error(`[payments] ${p.reference} paid, but RESEND_API_KEY is not set: no emails sent.`);
     return;
   }
-  const to = process.env.CONTACT_TO_EMAIL || site.email;
-  const from = process.env.CONTACT_FROM_EMAIL || "Avadiya website <onboarding@resend.dev>";
-  const paid = `${p.currency} ${Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
-  const test = process.env.ONEPAY_TEST_MODE === "1" ? "[TEST] " : "";
+  const to = teamTo();
+  const from = mailFrom();
+  const paid = paidText(p);
+  const test = testTag();
   try {
     await sendEmail({
       from,
@@ -200,7 +291,7 @@ async function sendPaidEmails(p: PaymentRow, txnId: string, via: string) {
         `Questions? WhatsApp us: ${site.phoneDisplay} (https://wa.me/${site.whatsapp}).`,
         "",
         "With warmth,",
-        "Avadiya · 1 World Yoga Ella",
+        p.item_id.startsWith("retreat:") ? "Avadiya, Maligawila" : "Avadiya · 1 World Yoga Ella",
       ].join("\n"),
     });
   } catch (err) {

@@ -5,6 +5,7 @@ import { getDonateContent } from "@/lib/cms/donate";
 import { campaignProgress, type DonateContent } from "@/lib/cms/donate-types";
 import { placeholderFor } from "@/lib/cms/ella-types";
 import { formatLkr } from "@/lib/format";
+import { onepayConfigured } from "@/lib/payments/onepay";
 import { waLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/Button";
 import { Container, SectionHeading } from "@/components/ui/Section";
@@ -52,6 +53,7 @@ export default async function Page() {
   const { sections: s, settings } = content;
   const giving = { bank: settings.bank, bankNote: settings.bankNote, presets: settings.presets, minLkr: settings.minLkr };
   const bank = settings.bank;
+  const onlinePay = onepayConfigured();
   const active = content.campaigns.filter((c) => c.status === "active");
   const upcoming = content.campaigns.filter((c) => c.status === "upcoming");
   const completed = content.campaigns.filter((c) => c.status === "completed");
@@ -107,7 +109,7 @@ export default async function Page() {
           {active.length ? (
             <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:gap-8">
               {active.map((c, i) => (
-                <CampaignCard key={c.id} campaign={c} giving={giving} priority={i < 2} />
+                <CampaignCard key={c.id} campaign={c} giving={giving} onlinePay={onlinePay} priority={i < 2} />
               ))}
             </ul>
           ) : (

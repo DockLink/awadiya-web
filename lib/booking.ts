@@ -2,8 +2,9 @@
  * Booking requests: shared by the booking cards, the /book page (client) and its Server Action.
  * No server-only code here.
  *
- * A booking is a request the team confirms by WhatsApp or email, or, for Ella classes when
- * OnePay is set up, paid online straight away (pay = "online", see lib/payments/).
+ * A booking is a request the team confirms by WhatsApp or email, or, when OnePay is set up,
+ * paid online straight away (pay = "online", see lib/payments/): Ella classes in LKR,
+ * retreats in their own currency (USD).
  */
 import type { Day, ImageSrc } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-time";
@@ -138,8 +139,8 @@ export function validateSelection(v: BookingValues, item: Bookable | undefined, 
   return errors;
 }
 
-/** Ella classes (LKR) can be paid online when OnePay is set up. */
-export const canPayOnline = (item: Bookable | undefined) => item?.kind === "class" && item.currency === "LKR";
+/** Ella classes and retreats with a price can be paid online when OnePay is set up. */
+export const canPayOnline = (item: Bookable | undefined) => Boolean(item && item.price > 0 && (item.currency === "LKR" || item.currency === "USD"));
 
 /** Errors for the "Your details" step. Paying online needs an email (OnePay sends the receipt there). */
 export function validateDetails(v: BookingValues) {

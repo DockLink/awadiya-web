@@ -83,8 +83,12 @@ export class OnePayError extends Error {
   }
 }
 
+export type PayCurrency = "LKR" | "USD";
+
 export type CheckoutInput = {
-  amountLkr: number;
+  amount: number;
+  /** LKR, or USD when it is enabled on the OnePay merchant account (settled in LKR). */
+  currency: PayCurrency;
   reference: string;
   name: string;
   email: string;
@@ -96,8 +100,8 @@ export type CheckoutInput = {
 /** Create a hosted checkout. Returns where to send the guest and OnePay's transaction id (when given). */
 export async function createCheckout(p: CheckoutInput) {
   const { appId, hashSalt } = env();
-  const amount = toAmount(p.amountLkr);
-  const currency = "LKR";
+  const amount = toAmount(p.amount);
+  const currency = p.currency;
   const [first, last] = splitName(p.name);
   const res = await post("/checkout/link/", {
     app_id: appId,

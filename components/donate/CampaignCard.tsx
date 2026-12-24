@@ -24,7 +24,18 @@ export function ProgressBar({ percent, label, tone = "clay" }: { percent: number
   );
 }
 
-export function CampaignCard({ campaign: c, giving, priority = false }: { campaign: Campaign; giving: GivingOptions; priority?: boolean }) {
+export function CampaignCard({
+  campaign: c,
+  giving,
+  onlinePay = false,
+  priority = false,
+}: {
+  campaign: Campaign;
+  giving: GivingOptions;
+  /** Offer card payments (OnePay is set up). */
+  onlinePay?: boolean;
+  priority?: boolean;
+}) {
   const { remaining, percent, funded } = campaignProgress(c);
   const completed = c.status === "completed";
   const upcoming = c.status === "upcoming";
@@ -115,7 +126,7 @@ export function CampaignCard({ campaign: c, giving, priority = false }: { campai
             )}
 
             {c.status === "active" && (
-              <DonateButton campaign={c.title} giving={giving} remaining={remaining} impact={c.impact} label={funded ? "Give a little more" : "Donate"} className="mt-5 w-full" />
+              <DonateButton campaign={c.title} campaignId={c.id} onlinePay={onlinePay} giving={giving} remaining={remaining} impact={c.impact} label={funded ? "Give a little more" : "Donate"} className="mt-5 w-full" />
             )}
           </div>
         </div>

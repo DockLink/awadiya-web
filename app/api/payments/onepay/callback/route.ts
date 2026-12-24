@@ -1,12 +1,12 @@
 import type { NextRequest } from "next/server";
-import { findPayment, logPaymentEvent, settlePayment } from "@/lib/payments/class-payments";
+import { findPayment, logPaymentEvent, settlePayment } from "@/lib/payments/online-payments";
 
 /**
  * OnePay's status callback. Set this URL on the app in the OnePay portal
  * (Developer Configurations → IPG Apps → the app → Update): https://<site>/api/payments/onepay/callback
  *
  * The v3 callback isn't signed, so its content is only a hint: we find the booking, then ask
- * OnePay's status API whether it's really paid (lib/payments/class-payments.ts).
+ * OnePay's status API whether it's really paid (lib/payments/online-payments.ts).
  * Always answers 200 so OnePay doesn't keep retrying something we've already logged.
  */
 
