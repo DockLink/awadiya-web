@@ -136,8 +136,8 @@ function TimePanel({ slot }: { slot: Slot }) {
 
   return (
     <div className="border-t border-forest/10 bg-sand/60 p-5 sm:p-7">
-      <div className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:gap-12">
-        <div className="space-y-7">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
+        <div className="min-w-0 space-y-7">
           <div>
             <DayPicker value={date} onChange={setPicked} daysAhead={ahead + 1} hide={(d) => !days.includes(d)} label="Which day?" />
             {now && days.length === 0 && <p className="mt-3 text-muted">No days left to book at this time. Please message us.</p>}
