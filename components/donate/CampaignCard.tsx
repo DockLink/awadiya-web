@@ -1,7 +1,6 @@
 import Image from "next/image";
-import { campaignProgress, type Campaign } from "@/data/campaigns";
 import { placeholderFor } from "@/lib/cms/ella-types";
-import type { GivingOptions } from "@/lib/cms/donate-types";
+import { campaignProgress, type Campaign, type GivingOptions } from "@/lib/cms/donate-types";
 import { formatLkr } from "@/lib/format";
 import { Check, MapPin } from "@/components/ui/Icons";
 import { DonateButton } from "@/components/donate/DonateButton";

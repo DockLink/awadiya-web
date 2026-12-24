@@ -98,7 +98,9 @@ To turn off public sign-ups: **Authentication → Sign In / Providers → Email 
 | FAQ | Questions and answers |
 | Page text & Google | Every heading, intro, photo and WhatsApp message; show/hide sections; Google title and description |
 
-**Totals add up automatically.** A campaign's raised amount and donor count are the sum of its *confirmed* gifts; nobody types them in. Untick "Confirmed" while waiting for a transfer to arrive. The seed enters each sample campaign's earlier total as one "Opening total" gift, so the progress bars start where they were. The sample campaigns in the seed are placeholders: replace them with real ones.
+**Totals add up automatically.** A campaign's raised amount and donor count are the sum of its *confirmed* gifts; nobody types them in. Untick "Confirmed" while waiting for a transfer to arrive.
+
+**Everything on /donate comes from Supabase.** Campaigns, goals, raised amounts, donor counts, bank details and amount buttons are only read from the database; there is no copy in the code. The seed adds no campaigns or gifts: until real campaigns are added the page shows the "No campaign is open right now" message, and until bank details are entered donors are asked to get them on WhatsApp. If Supabase can't be reached, the page shows "The campaigns couldn't load" instead of any numbers. A database seeded before December 2026 still has the 5 sample campaigns and their "Opening total" gifts: remove them with `node prisma/updates/run.mts 2026-12-donate-remove-samples.sql` (it keeps anything entered in the CMS).
 
 **Privacy.** Gifts (donor names, notes) can only be read by admins. The public site only receives each campaign's totals, through the database function `campaign_totals()`. A campaign with recorded gifts can't be deleted, only hidden, so no gift is lost by accident.
 
@@ -133,12 +135,13 @@ Always through Prisma, never by hand in the SQL Editor:
 | `prisma/migrations/*/migration.sql` | Applied by `yarn db:migrate`: tables, plus the CHECK constraints, Row Level Security, grants, triggers, functions and photo bucket that Prisma can't describe |
 | `prisma/seed/ella.sql`, `retreats.sql`, `donate.sql`, `prisma/seed.mts` | Today's content (`yarn db:seed`) |
 | `prisma.config.ts`, `lib/db.ts` | Prisma setup; `db` is a server-only Prisma client (bypasses Row Level Security) |
-| `lib/cms/ella.ts`, `lib/cms/retreats.ts`, `lib/cms/donate.ts` | Read each page's content from Supabase on every visit; fall back to `data/*.ts` |
-| `lib/cms/*-fallback.ts`, `lib/cms/*-types.ts` | Fallback content and content types |
+| `lib/cms/ella.ts`, `lib/cms/retreats.ts` | Read each page's content from Supabase on every visit; fall back to `data/*.ts` |
+| `lib/cms/donate.ts` | Reads the Donate page from Supabase on every visit, with no fallback (`app/donate/error.tsx` if it fails) |
+| `lib/cms/*-fallback.ts`, `lib/cms/*-types.ts` | Fallback content (Ella, Retreats) and content types |
 | `lib/retreats.ts` | `getUpcomingRetreats()` for Home, Ella, Contact and booking, now from the CMS |
 | `lib/admin/schemas.ts` | What each admin form may save (validation) |
 | `app/admin/actions.ts` | Save / delete / show-hide / reorder / page text / settings for every page (Server Actions, admin only) |
 | `app/admin/*/page.tsx`, `components/admin/*` | The admin screens |
 | `app/admin/login/*`, `lib/admin/auth.ts`, `proxy.ts` | Sign in and admin-only access |
 
-Other pages still read `data/*.ts`. `site.prices` in `data/site.ts` is still used on the home page cards; the Ella and Retreats pages and the booking cards use the prices set in the CMS. `site.donationBank` is only the fallback: bank details are set in /admin/donate.
+Other pages still read `data/*.ts`. `site.prices` in `data/site.ts` is still used on the home page cards; the Ella and Retreats pages and the booking cards use the prices set in the CMS. Bank details for donations are set in /admin/donate.

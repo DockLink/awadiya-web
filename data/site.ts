@@ -83,17 +83,7 @@ export const site = {
     ellaDropInLkr: 3500,
     retreatFromUsd: 250,
   },
-
-  /**
-   * Bank account for donations, shown on /donate. Leave accountNumber empty to
-   * hide the details; donors are then asked to message us for them.
-   */
-  donationBank: {
-    accountName: "",
-    bank: "",
-    branch: "",
-    accountNumber: "",
-  },
+  // Donation bank details are set in the CMS (/admin/donate → Giving & bank), stored in Supabase.
 } as const;
 
 /** Policy and business pages: footer links, cross-links and the sitemap. */
