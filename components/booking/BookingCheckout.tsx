@@ -15,6 +15,7 @@ import {
   describeBooking,
   firstOpenDay,
   formatMoney,
+  guestLimit,
   MAX_BOOKING_MESSAGE,
   validateDetails,
   validateSelection,
@@ -80,7 +81,7 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
 
   const bookable = items.filter((i) => i.status !== "full");
   const initialItem = bookable.find((i) => i.id === params.get("item"));
-  const initialGuests = Math.min(Math.max(1, Number(params.get("guests")) || 1), initialItem?.maxGuests ?? 10);
+  const initialGuests = Math.min(Math.max(1, Number(params.get("guests")) || 1), initialItem ? guestLimit(initialItem, params.get("date") ?? undefined) : 10);
 
   const [itemId, setItemId] = useState(initialItem?.id ?? "");
   const [guests, setGuests] = useState(initialGuests);
@@ -99,6 +100,8 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
   const date = item?.dates.mode === "weekly" ? pickedDate || firstOpenDay(now, item) || "" : "";
   const offerPay = onlinePay && canPayOnline(item);
   const payNow = offerPay && payChoice === "online";
+  // No more guests than the places left (in this class that day, or on these retreat dates).
+  const maxGuests = item ? guestLimit(item, date || undefined) : 10;
   const values: BookingValues = { item: itemId, guests: String(guests), date, experience, ...details, pay: payNow ? "online" : "later" };
   const index = STEPS.findIndex((s) => s.id === step);
 
@@ -248,7 +251,7 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
                   setItemId(v);
                   if (d !== undefined) setPickedDate(d);
                   const next = items.find((i) => i.id === v);
-                  if (next) setGuests((g) => Math.min(g, next.maxGuests));
+                  if (next) setGuests((g) => Math.min(g, guestLimit(next, d ?? (next.dates.mode === "weekly" ? date : undefined))));
                   setErrors((x) => ({ ...x, item: undefined, date: undefined, guests: undefined }));
                 }}
               />
@@ -272,9 +275,14 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
                     </div>
                   )}
                   <div className="border-t border-forest/10 pt-6">
-                    <GuestStepper id={id("guests")} value={guests} onChange={(n) => (setGuests(n), setErrors((x) => ({ ...x, guests: undefined })))} max={item.maxGuests} label="How many of you?" />
+                    <GuestStepper id={id("guests")} value={guests} onChange={(n) => (setGuests(n), setErrors((x) => ({ ...x, guests: undefined })))} max={maxGuests} label="How many of you?" />
                     {errors.guests && <ErrorText>{errors.guests}</ErrorText>}
-                    {guests >= item.maxGuests && (
+                    {guests >= maxGuests && maxGuests < item.maxGuests && (
+                      <p className="mt-2 text-sm text-clay-dark">
+                        Only {maxGuests} {maxGuests === 1 ? "place" : "places"} left{item.dates.mode === "weekly" ? " in this class" : ""}.
+                      </p>
+                    )}
+                    {guests >= item.maxGuests && maxGuests >= item.maxGuests && (
                       <p className="mt-2 text-sm text-muted">
                         A bigger group?{" "}
                         <a href={waLink(`Hi, we're a group of more than ${item.maxGuests} for ${item.title}. `)} target="_blank" rel="noopener noreferrer" className="font-medium text-clay underline-offset-4 hover:underline">

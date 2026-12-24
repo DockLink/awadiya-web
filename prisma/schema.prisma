@@ -2,7 +2,7 @@
 //
 // Prisma owns the tables below. What Prisma can't describe lives as raw SQL at the end of
 // each migration: CHECK constraints, Row Level Security policies, grants, triggers that keep
-// `updated_at` current, the is_admin() / campaign_totals() functions, the `media` storage
+// `updated_at` current, the is_admin() / campaign_totals() / booked_places() functions, the `media` storage
 // bucket, and the trigger that removes an admin when their Supabase user is deleted. The site reads and writes through the
 // Supabase API, which relies on those policies, so always change the database through
 // `prisma/migrations`, never by hand.
@@ -138,6 +138,8 @@ model EllaSettings {
   bookingDaysAhead  Int      @default(14) @map("booking_days_ahead")
   guideText         String   @default("the 1 World Yoga teachers") @map("guide_text")
   maxGuests         Int      @default(10) @map("max_guests")
+  /// Most people in one class on one day, all bookings together (CHECK in SQL)
+  classCapacity     Int      @default(25) @map("class_capacity")
   seoTitle          String   @default("") @map("seo_title")
   seoDescription    String   @default("") @map("seo_description")
   updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
@@ -271,6 +273,7 @@ model RetreatProgram {
   summary      String   @default("")
   days         Int      @default(4)
   nights       Int?
+  /// Maximum participants per date, all bookings together. null = no limit.
   groupSizeMax Int?     @map("group_size_max")
   priceUsd     Int      @default(250) @map("price_usd")
   priceNote    String   @default("all inclusive") @map("price_note")
@@ -304,6 +307,8 @@ model RetreatDate {
   summary   String   @default("")
   location  String   @default("")
   maxGuests Int?     @map("max_guests")
+  /// Maximum participants, all bookings together. null = the retreat type's group_size_max.
+  maxParticipants Int? @map("max_participants")
   published Boolean  @default(true)
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 

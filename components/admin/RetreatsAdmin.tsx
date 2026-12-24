@@ -123,13 +123,14 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
                 rows={data.dates}
                 addLabel="Add dates"
                 emptyText="No dates. The page shows “New dates coming soon”."
-                blank={{ program_id: programOptions[0].value, start_date: "", end_date: "", status: "open", spots_left: "", price_usd: "", price_note: "", offer: "", guide: "", summary: "", location: "", max_guests: "", published: true }}
+                blank={{ program_id: programOptions[0].value, start_date: "", end_date: "", status: "open", spots_left: "", price_usd: "", price_note: "", offer: "", guide: "", summary: "", location: "", max_guests: "", max_participants: "", published: true }}
                 fields={[
                   { name: "program_id", label: "Retreat type", type: "select", options: programOptions },
                   { name: "status", label: "Availability", type: "select", options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })) },
                   { name: "start_date", label: "First day", type: "date" },
                   { name: "end_date", label: "Last day", type: "date" },
-                  { name: "spots_left", label: "Spots left", type: "number", min: 0, help: "Leave empty if you don’t track it. 0 shows as Full." },
+                  { name: "max_participants", label: "Maximum participants", type: "number", min: 1, help: "Empty: the retreat type’s. Bookings made on the website count against it; when it fills up, the date shows as Full." },
+                  { name: "spots_left", label: "Spots left", type: "number", min: 0, help: "Optional manual override. Leave empty to count from Maximum participants. 0 shows as Full." },
                   { name: "max_guests", label: "Most guests per booking", type: "number", min: 1, help: "Empty: the retreat type’s." },
                   { name: "price_usd", label: "Price (USD)", type: "number", min: 0, help: "Empty: the retreat type’s price." },
                   { name: "price_note", label: "Price note", type: "text", placeholder: "Empty: the type’s, e.g. all inclusive" },
@@ -150,6 +151,11 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
                       `${dayCount(String(r.start_date), String(r.end_date))} days`,
                       Number(r.spots_left) === 0 && r.spots_left !== null && r.spots_left !== "" ? "Full" : STATUS_LABEL[String(r.status)],
                       r.spots_left !== null && r.spots_left !== "" ? `${r.spots_left} spots left` : null,
+                      r.max_participants != null && r.max_participants !== ""
+                        ? `max ${r.max_participants} participants`
+                        : p?.group_size_max != null && p.group_size_max !== ""
+                          ? `max ${p.group_size_max} participants`
+                          : null,
                       formatUsd(price),
                     ]
                       .filter(Boolean)
@@ -177,7 +183,7 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
                 { name: "nights", label: "Nights", type: "number", min: 0, help: "Optional, e.g. 3." },
                 { name: "price_usd", label: "Price (USD)", type: "number", min: 0 },
                 { name: "price_note", label: "Price note", type: "text", placeholder: "all inclusive" },
-                { name: "group_size_max", label: "Largest group", type: "number", min: 1, help: "Optional." },
+                { name: "group_size_max", label: "Maximum participants", type: "number", min: 1, help: "Per date, all bookings together. Dates can set their own. Empty: no limit." },
                 { name: "max_guests", label: "Most guests per booking", type: "number", min: 1 },
                 { name: "location", label: "Location", type: "text" },
                 { name: "guide", label: "Guided by", type: "text" },

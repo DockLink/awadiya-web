@@ -148,7 +148,7 @@ export const tableSchemas = {
     summary: text(400),
     days: int(1, 60),
     nights: optionalInt(0, 60),
-    group_size_max: optionalInt(1, 200),
+    group_size_max: optionalInt(1, 500),
     price_usd: int(0, 100_000),
     price_note: text(60),
     location: text(80),
@@ -171,6 +171,7 @@ export const tableSchemas = {
       summary: text(400),
       location: text(80),
       max_guests: optionalInt(1, 50),
+      max_participants: optionalInt(1, 500),
       published: bool,
     })
     .refine((v) => v.end_date >= v.start_date, { message: "The last day must be on or after the first day.", path: ["end_date"] }),
@@ -257,6 +258,7 @@ export const ellaSettingsSchema = z.object({
   booking_days_ahead: int(1, 90),
   guide_text: text(120),
   max_guests: int(1, 50),
+  class_capacity: int(1, 500),
   seo_title: text(70),
   seo_description: text(200),
 });

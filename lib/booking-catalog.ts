@@ -3,6 +3,7 @@ import { getRetreatContent } from "@/lib/cms/retreats";
 import { dayCount, formatDateRange } from "@/lib/format";
 import { formatTimeRange } from "@/lib/class-time";
 import type { Bookable } from "@/lib/booking";
+import { bookedByDay, getBookedPlaces } from "@/lib/availability";
 import shalaView from "@/public/images/ella/shala-view.jpg";
 import shalaMats from "@/public/images/ella/shala-mats.jpg";
 
@@ -43,7 +44,7 @@ export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
  * Guests choose a day it runs; content from the CMS (lib/cms/ella.ts).
  */
 export async function getClassBookables(): Promise<Bookable[]> {
-  const { sessions, styles, settings, closures } = await getEllaContent();
+  const [{ sessions, styles, settings, closures }, booked] = await Promise.all([getEllaContent(), getBookedPlaces()]);
   const closed = closures.map((c) => c.date);
   const styleBy = new Map(styles.map((s) => [s.name, s]));
   return sessions
@@ -70,7 +71,16 @@ export async function getClassBookables(): Promise<Bookable[]> {
         priceNote: "mats and props included",
         status: "open",
         maxGuests: settings.maxGuests,
-        dates: { mode: "weekly", days: c.days, time: c.time, durationMin: c.durationMin, daysAhead: settings.bookingDaysAhead, closed },
+        dates: {
+          mode: "weekly",
+          days: c.days,
+          time: c.time,
+          durationMin: c.durationMin,
+          daysAhead: settings.bookingDaysAhead,
+          closed,
+          capacity: settings.classCapacity,
+          booked: bookedByDay(booked, `class:${c.id}`),
+        },
       } satisfies Bookable;
     });
 }

@@ -69,6 +69,7 @@ export function DayPicker({
   daysAhead,
   closed = [],
   hide,
+  full,
   label = "Pick a day",
 }: {
   value: string;
@@ -78,6 +79,8 @@ export function DayPicker({
   closed?: string[];
   /** Other days to leave out, e.g. days with no class left to book. */
   hide?: (d: string) => boolean;
+  /** Days shown but fully booked: they can't be chosen. */
+  full?: (d: string) => boolean;
   label?: string;
 }) {
   const today = useToday();
@@ -90,23 +93,28 @@ export function DayPicker({
           ? Array.from({ length: 7 }, (_, i) => <span key={i} className="h-[4.25rem] w-16 shrink-0 animate-pulse rounded-xl bg-stone" />)
           : days.map((d, i) => {
               if (closed.includes(d) || hide?.(d)) return null;
-              const selected = d === value;
+              const isFull = full?.(d) ?? false;
+              const selected = d === value && !isFull;
+              const name = formatDay(d, { weekday: "long", day: "numeric", month: "long" });
               return (
                 <button
                   key={d}
                   type="button"
                   onClick={() => onChange(d)}
+                  disabled={isFull}
                   aria-pressed={selected}
-                  aria-label={formatDay(d, { weekday: "long", day: "numeric", month: "long" })}
-                  className={`flex h-[4.25rem] w-16 shrink-0 snap-start flex-col items-center justify-center rounded-xl border text-center transition-colors ${
-                    selected ? "border-forest bg-forest text-sand" : "border-forest/15 bg-white text-forest hover:border-forest/50"
+                  aria-label={isFull ? `${name}, fully booked` : name}
+                  className={`flex h-[4.25rem] w-16 shrink-0 snap-start flex-col items-center justify-center rounded-xl border text-center transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                    selected ? "border-forest bg-forest text-sand" : "border-forest/15 bg-white text-forest hover:border-forest/50 disabled:hover:border-forest/15"
                   }`}
                 >
                   <span className={`text-[0.65rem] font-medium uppercase tracking-[0.14em] ${selected ? "text-sand/75" : "text-muted"}`}>
                     {i === 0 ? "Today" : i === 1 ? "Tmrw" : formatDay(d, { weekday: "short" })}
                   </span>
                   <span className="font-serif text-2xl leading-none">{formatDay(d, { day: "numeric" })}</span>
-                  <span className={`text-[0.65rem] ${selected ? "text-sand/75" : "text-muted"}`}>{formatDay(d, { month: "short" })}</span>
+                  <span className={`text-[0.65rem] ${selected ? "text-sand/75" : isFull ? "font-semibold uppercase tracking-wide text-clay-dark" : "text-muted"}`}>
+                    {isFull ? "Full" : formatDay(d, { month: "short" })}
+                  </span>
                 </button>
               );
             })}

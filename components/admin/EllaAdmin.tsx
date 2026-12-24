@@ -315,6 +315,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
     booking_days_ahead: s.booking_days_ahead ?? 14,
     guide_text: s.guide_text ?? "",
     max_guests: s.max_guests ?? 10,
+    class_capacity: s.class_capacity ?? 25,
     seo_title: s.seo_title ?? "",
     seo_description: s.seo_description ?? "",
   };
@@ -328,6 +329,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
           { name: "drop_in_price_lkr", label: "Drop-in price (LKR)", type: "number", min: 0, help: "Used on the booking cards, hero and quick facts." },
           { name: "walk_ins_welcome", label: "Walk-ins", type: "select", options: [{ value: "unknown", label: "Not decided (say “message us”)" }, { value: "yes", label: "Welcome" }, { value: "no", label: "Message first" }] },
           { name: "max_guests", label: "Most guests per booking", type: "number", min: 1, max: 50 },
+          { name: "class_capacity", label: "Places per class", type: "number", min: 1, max: 500, help: "Most people in one class on one day (e.g. Monday 9:00 am), all bookings together. When it fills up, that day shows as Full. Cancelled bookings free their places." },
           { name: "booking_days_ahead", label: "Bookable days ahead", type: "number", min: 1, max: 90 },
           { name: "guide_text", label: "“Guided by …” on booking cards", type: "text" },
           { name: "what_to_bring", label: "What to bring", type: "lines" },

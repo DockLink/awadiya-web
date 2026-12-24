@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { cmsEnabled } from "@/lib/supabase/env";
 import { publicClient } from "@/lib/supabase/public";
 import { todayInSriLanka } from "@/lib/format";
+import { bookedOn, getBookedPlaces } from "@/lib/availability";
 import type { Retreat, RetreatStatus } from "@/data/retreats";
 import type { PhotoSize, Section } from "@/lib/cms/ella-types";
 import { retreatFallback, retreatSectionDefaults } from "@/lib/cms/retreat-fallback";
@@ -17,6 +18,8 @@ type ProgramRow = {
 type DateRow = {
   id: string; program_id: string; start_date: string; end_date: string; price_usd: number | null; price_note: string; status: string;
   spots_left: number | null; offer: string; guide: string; summary: string; location: string; max_guests: number | null;
+  /** Added in migration 0005_capacity: undefined until it is applied. */
+  max_participants?: number | null;
 };
 type ListRow = { id: string; list_key: string; label: string; title: string; text: string; image_url: string; image_alt: string };
 type SectionRow = { key: string; eyebrow: string; title: string; intro: string; image_url: string; image_alt: string; image_position: string; message: string; visible: boolean };
@@ -40,7 +43,7 @@ export const getRetreatContent = cache(async (): Promise<RetreatContent> => {
 
 async function loadFromSupabase(today: string): Promise<RetreatContent> {
   const db = publicClient();
-  const [settings, sections, programs, dates, itinerary, lists, photos, faqs] = await Promise.all([
+  const [settings, sections, programs, dates, itinerary, lists, photos, faqs, booked] = await Promise.all([
     db.from("retreat_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("page_sections").select("*").eq("page", "retreats"),
     db.from("retreat_programs").select("*").eq("published", true).order("sort"),
@@ -49,6 +52,7 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
     db.from("list_items").select("*").eq("page", "retreats").eq("published", true).order("sort"),
     db.from("page_photos").select("*").eq("page", "retreats").eq("published", true).order("sort"),
     db.from("faqs").select("question, answer").eq("page", "retreats").eq("published", true).order("sort"),
+    getBookedPlaces(),
   ]);
   for (const r of [settings, sections, programs, dates, itinerary, lists, photos, faqs]) {
     if (r.error) throw r.error;
@@ -91,7 +95,14 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
   const dateList: Retreat[] = ((dates.data ?? []) as DateRow[]).flatMap((d) => {
     const p = programById.get(d.program_id);
     if (!p) return [];
-    const maxGuests = d.max_guests ?? (d.spots_left != null && d.spots_left > 0 ? Math.min(d.spots_left, p.maxGuests) : p.maxGuests);
+    // Maximum participants: the date's, else the retreat type's; places booked on the site count against it.
+    // A "Spots left" typed in the CMS still applies when it is lower.
+    const maxParticipants = d.max_participants ?? p.groupSizeMax ?? null;
+    const bookedPlaces = bookedOn(booked, `retreat:${d.id}`, d.start_date);
+    const left = maxParticipants != null ? Math.max(0, maxParticipants - bookedPlaces) : null;
+    const spotsLeft = left != null && d.spots_left != null ? Math.min(left, d.spots_left) : (left ?? d.spots_left);
+    const perBooking = d.max_guests ?? (d.spots_left != null && d.spots_left > 0 ? Math.min(d.spots_left, p.maxGuests) : p.maxGuests);
+    const maxGuests = spotsLeft != null && spotsLeft > 0 ? Math.min(perBooking, spotsLeft) : perBooking;
     return [
       {
         id: d.id,
@@ -102,14 +113,16 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
         location: d.location || p.location,
         priceUsd: d.price_usd ?? p.priceUsd,
         priceNote: d.price_note || p.priceNote,
-        status: (d.spots_left === 0 ? "full" : d.status) as RetreatStatus,
-        spotsLeft: d.spots_left ?? undefined,
+        status: (spotsLeft === 0 ? "full" : d.status) as RetreatStatus,
+        spotsLeft: spotsLeft ?? undefined,
         offer: d.offer || p.offer || undefined,
         guide: d.guide || p.guide || undefined,
         summary: d.summary || p.summary || undefined,
         maxGuests,
         nights: p.nights,
         groupSizeMax: p.groupSizeMax,
+        maxParticipants,
+        booked: bookedPlaces,
       },
     ];
   });

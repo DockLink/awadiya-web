@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { classRunsOn, classStarted, formatDay, formatMoney, upcomingDays, type Bookable } from "@/lib/booking";
+import { classFull, classRunsOn, classStarted, formatDay, formatMoney, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
 import { formatTime, endTime, toMinutes } from "@/lib/class-time";
 import { Check } from "@/components/ui/Icons";
 import { DayPicker, useNow } from "@/components/booking/controls";
@@ -15,11 +15,17 @@ export function classesOn(items: Bookable[], date: string) {
     .sort((a, b) => (a.dates.mode === "weekly" && b.dates.mode === "weekly" ? toMinutes(a.dates.time) - toMinutes(b.dates.time) : 0));
 }
 
-/** Days (from today) that still have a class to book. */
+/** Days (from today) that have a class still running later. */
 function bookableDays(items: Bookable[], now: Now) {
   const ahead = Math.max(...items.map((i) => (i.dates.mode === "weekly" ? i.dates.daysAhead : 0)), 0);
   return upcomingDays(now.date, ahead + 1).filter((d) => classesOn(items, d).some((i) => !classStarted(i, d, now)));
 }
+
+/** Every class still to come that day is fully booked. */
+const dayFull = (items: Bookable[], d: string, now: Now) => {
+  const left = classesOn(items, d).filter((i) => !classStarted(i, d, now));
+  return left.length > 0 && left.every((i) => classFull(i, d));
+};
 
 /**
  * Time-first class picker: choose a day, then one of that day's classes by start time.
@@ -45,7 +51,7 @@ export function ClassFinder({
   const [browsing, setBrowsing] = useState("");
   const selected = items.find((i) => i.id === itemId);
   const days = now ? bookableDays(items, now) : [];
-  const day = (selected && date) || (browsing && days.includes(browsing) ? browsing : "") || days[0] || "";
+  const day = (selected && date) || (browsing && days.includes(browsing) ? browsing : "") || days.find((d) => now && !dayFull(items, d, now)) || days[0] || "";
   const ahead = Math.max(...items.map((i) => (i.dates.mode === "weekly" ? i.dates.daysAhead : 0)), 0);
   const onDay = classesOn(items, day);
 
@@ -53,13 +59,13 @@ export function ClassFinder({
     setBrowsing(d);
     if (!selected) return;
     // Keep the class if it also runs that day; otherwise the guest chooses again.
-    const keep = classRunsOn(selected, d) && now && !classStarted(selected, d, now);
+    const keep = classRunsOn(selected, d) && now && !classStarted(selected, d, now) && !classFull(selected, d);
     onChange(keep ? selected.id : "", d);
   };
 
   return (
     <div>
-      <DayPicker value={day} onChange={pickDay} daysAhead={ahead + 1} hide={(d) => !days.includes(d)} label={label} />
+      <DayPicker value={day} onChange={pickDay} daysAhead={ahead + 1} hide={(d) => !days.includes(d)} full={(d) => Boolean(now && dayFull(items, d, now))} label={label} />
 
       <fieldset className="mt-6">
         <legend className="text-sm font-medium text-forest">{day ? `Classes on ${formatDay(day, { weekday: "long", day: "numeric", month: "long" })}` : "Classes"}</legend>
@@ -76,12 +82,14 @@ export function ClassFinder({
             {onDay.map((item) => {
               if (item.dates.mode !== "weekly") return null;
               const started = classStarted(item, day, now);
+              const full = !started && classFull(item, day);
+              const left = placesLeft(item, day);
               const isSelected = item.id === itemId && day === date;
               return (
                 <li key={item.id}>
                   <button
                     type="button"
-                    disabled={started}
+                    disabled={started || full}
                     aria-pressed={isSelected}
                     onClick={() => onChange(item.id, day)}
                     className={`flex w-full items-center gap-4 rounded-xl border p-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:gap-5 sm:p-4 ${
@@ -94,7 +102,9 @@ export function ClassFinder({
                     </span>
                     <span className="min-w-0 flex-1 border-l border-forest/10 pl-4 sm:pl-5">
                       <span className="block font-medium text-ink">{item.title}</span>
-                      <span className="block text-sm text-muted">{started ? "Already started" : item.meta}</span>
+                      <span className="block text-sm text-muted">
+                        {started ? "Already started" : full ? "Fully booked" : left != null && left <= 5 ? `Only ${left} ${left === 1 ? "place" : "places"} left · ${item.meta}` : item.meta}
+                      </span>
                     </span>
                     <span className="hidden text-right text-sm sm:block">
                       <span className="block font-medium text-forest">{formatMoney(item.price, item.currency)}</span>

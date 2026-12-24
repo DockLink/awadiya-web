@@ -60,6 +60,8 @@ export type EllaSettings = {
   bookingDaysAhead: number;
   guideText: string;
   maxGuests: number;
+  /** Most people in one class on one day, all bookings together. */
+  classCapacity: number;
   seoTitle: string;
   seoDescription: string;
 };

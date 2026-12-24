@@ -27,6 +27,10 @@ export type Retreat = {
   programId?: string;
   nights?: number | null;
   groupSizeMax?: number | null;
+  /** Most participants on these dates, all bookings together (CMS). null/undefined = no limit. */
+  maxParticipants?: number | null;
+  /** Places already booked on the website (CMS). */
+  booked?: number;
 };
 
 export const retreats: Retreat[] = [

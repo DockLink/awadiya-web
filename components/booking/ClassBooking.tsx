@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { bookHref, bookingTotal, classRunsOn, classStarted, formatDay, formatMoney, upcomingDays, type Bookable } from "@/lib/booking";
+import { bookHref, bookingTotal, classFull, classRunsOn, classStarted, formatDay, formatMoney, guestLimit, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
 import { DAYS, type Day } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes } from "@/lib/class-time";
 import { waLink } from "@/lib/whatsapp";
@@ -128,19 +128,25 @@ function TimePanel({ slot }: { slot: Slot }) {
     const c = classOn(d);
     return Boolean(c && now && !classStarted(c, d, now));
   };
+  const isFull = (d: string) => {
+    const c = classOn(d);
+    return Boolean(c && classFull(c, d));
+  };
   const days = now ? upcomingDays(now.date, ahead + 1).filter(open) : [];
-  const date = picked && days.includes(picked) ? picked : (days[0] ?? "");
+  const free = days.filter((d) => !isFull(d));
+  const date = picked && free.includes(picked) ? picked : (free[0] ?? "");
   const item = date ? classOn(date) : undefined;
-  const maxGuests = item?.maxGuests ?? slot.classes[0].maxGuests;
-  const total = item ? bookingTotal(item, guests) : 0;
+  const maxGuests = item ? guestLimit(item, date) : slot.classes[0].maxGuests;
+  const left = item ? placesLeft(item, date) : null;
+  const total = item ? bookingTotal(item, Math.min(guests, maxGuests)) : 0;
 
   return (
     <div className="border-t border-forest/10 bg-sand/60 p-5 sm:p-7">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
         <div className="min-w-0 space-y-7">
           <div>
-            <DayPicker value={date} onChange={setPicked} daysAhead={ahead + 1} hide={(d) => !days.includes(d)} label="Which day?" />
-            {now && days.length === 0 && <p className="mt-3 text-muted">No days left to book at this time. Please message us.</p>}
+            <DayPicker value={date} onChange={setPicked} daysAhead={ahead + 1} hide={(d) => !days.includes(d)} full={isFull} label="Which day?" />
+            {now && free.length === 0 && <p className="mt-3 text-muted">No days left to book at this time. Please message us.</p>}
           </div>
           {item && (
             <div aria-live="polite" className="flex items-center gap-4 rounded-xl border border-forest bg-white p-4">
@@ -155,6 +161,11 @@ function TimePanel({ slot }: { slot: Slot }) {
           )}
           <div className="rounded-xl bg-white p-4 ring-1 ring-forest/10">
             <GuestStepper id={`${uid}-guests`} value={Math.min(guests, maxGuests)} onChange={setGuests} max={maxGuests} />
+            {left != null && left <= 5 && (
+              <p className="mt-2 text-sm text-clay-dark">
+                Only {left} {left === 1 ? "place" : "places"} left in this class.
+              </p>
+            )}
           </div>
         </div>
 
@@ -171,7 +182,7 @@ function TimePanel({ slot }: { slot: Slot }) {
             {item && (
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">
-                  {formatMoney(item.price, item.currency)} × {guests}
+                  {formatMoney(item.price, item.currency)} × {Math.min(guests, maxGuests)}
                 </dt>
                 <dd className="font-medium tabular-nums text-ink">{formatMoney(total, item.currency)}</dd>
               </div>
