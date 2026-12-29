@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { bookHref, bookingTotal, classFull, classRunsOn, classStarted, formatDay, formatMoney, guestLimit, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
-import { DAYS, type Day } from "@/lib/cms/ella-types";
+import { DAYS, LEVELS, type Day } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes } from "@/lib/class-time";
 import { waLink } from "@/lib/whatsapp";
 import { ArrowRight, WhatsAppIcon } from "@/components/ui/Icons";
@@ -39,6 +39,9 @@ function weekSummary(classes: Bookable[]) {
   if (entries.length === 1 && entries[0][1].length === 7) return entries[0][0];
   return entries.map(([name, days]) => `${name} on ${listDays(days)}`).join(" · ");
 }
+
+/** "Intermediate", or "All levels / Intermediate" when classes at this time differ. */
+const levelsOf = (classes: Bookable[]) => LEVELS.filter((l) => classes.some((c) => c.level === l)).join(" / ");
 
 /** Ella booking: one card per class time (morning, afternoon, evening), like the retreat cards. */
 export function ClassBooking({ items }: { items: Bookable[] }) {
@@ -78,7 +81,7 @@ function TimeCard({ slot, priority }: { slot: Slot; priority: boolean }) {
           </h3>
           {first.guide && <p className="mt-1 text-muted">Guided by {first.guide}</p>}
           <p className="mt-3 max-w-xl leading-relaxed text-ink/80">{weekSummary(slot.classes)}</p>
-          <p className="mt-auto pt-4 text-[0.7rem] font-medium uppercase tracking-[0.18em] text-muted">{slot.durationMin} min · Drop-in · All levels</p>
+          <p className="mt-auto pt-4 text-[0.7rem] font-medium uppercase tracking-[0.18em] text-muted">{[`${slot.durationMin} min`, "Drop-in", levelsOf(slot.classes)].filter(Boolean).join(" · ")}</p>
         </div>
 
         <div className="flex flex-wrap items-end justify-between gap-4 border-t border-forest/10 pt-4 md:col-span-2 lg:col-span-1 lg:flex-col lg:items-stretch lg:justify-center lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
@@ -155,6 +158,7 @@ function TimePanel({ slot }: { slot: Slot }) {
                 <span className="block font-medium text-ink">{item.title}</span>
                 <span className="block text-sm text-muted">
                   {formatDay(date, { weekday: "long", day: "numeric", month: "long" })} · {formatTimeRange(slot.time, slot.durationMin)}
+                  {item.level && ` · ${item.level}`}
                 </span>
               </span>
             </div>

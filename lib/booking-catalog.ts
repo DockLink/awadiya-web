@@ -60,6 +60,7 @@ export async function getClassBookables(): Promise<Bookable[]> {
         guide: c.teacher ?? settings.guideText,
         summary: style?.description ?? "",
         meta: [`${c.durationMin} min`, c.level, c.teacher && `with ${c.teacher}`].filter(Boolean).join(" · "),
+        level: c.level,
         images: [
           ...(style?.image ? [{ src: style.image, alt: style.imageAlt || c.name }] : []),
           { src: shalaView, alt: "The thatched shala opening onto green hills" },

@@ -6,7 +6,7 @@
  * paid online straight away (pay = "online", see lib/payments/): Ella classes in LKR,
  * retreats in their own currency (USD or LKR, set in the CMS).
  */
-import type { Day, ImageSrc } from "@/lib/cms/ella-types";
+import type { Day, ImageSrc, Level } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-time";
 
 export type Currency = "USD" | "LKR";
@@ -24,6 +24,8 @@ export type Bookable = {
   summary: string;
   /** Small caps line under the summary, e.g. "4 days · Avadiya, Maligawila". */
   meta: string;
+  /** Ella classes: who the class is for, e.g. "Intermediate". */
+  level?: Level;
   /** First photo is the cover; the rest are swipeable on the card. */
   images: { src: ImageSrc; alt: string }[];
   price: number;
