@@ -115,11 +115,7 @@ export function SpecialClasses({ content }: Props) {
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
                     <p className="font-semibold text-forest">{formatLkr(e.priceLkr ?? content.settings.dropInPriceLkr)}</p>
                     {badge && <span className="rounded-full bg-clay/10 px-3 py-1 text-xs font-medium text-clay">{badge}</span>}
-                    {!unavailable && (
-                      <Button href={waLink(`${s.message || "Hi, I'd like to join "}${e.title} on ${when}.`)} variant="whatsapp">
-                        <WhatsAppIcon /> Save my spot
-                      </Button>
-                    )}
+                    {!unavailable && <Button href={`/book?${new URLSearchParams({ item: `event:${e.id}`, guests: "1", date: e.date })}`}>Book</Button>}
                   </div>
                 </div>
               </li>

@@ -1,29 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { classFull, classRunsOn, classStarted, formatDay, formatMoney, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
+import { classBookableOn, classFull, classRunsOn, classStarted, formatDay, formatMoney, placesLabel, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
 import { formatTime, endTime, toMinutes } from "@/lib/class-time";
 import { Check } from "@/components/ui/Icons";
 import { DayPicker, useNow } from "@/components/booking/controls";
 
 type Now = { date: string; minutes: number };
 
-/** Classes on a day, by start time. */
-export function classesOn(items: Bookable[], date: string) {
+/** Classes on a day, by start time; with `today`, only those that can be booked that far ahead. */
+export function classesOn(items: Bookable[], date: string, today?: string) {
   return items
-    .filter((i) => classRunsOn(i, date))
+    .filter((i) => (today ? classBookableOn(i, date, today) : classRunsOn(i, date)))
     .sort((a, b) => (a.dates.mode === "weekly" && b.dates.mode === "weekly" ? toMinutes(a.dates.time) - toMinutes(b.dates.time) : 0));
 }
 
 /** Days (from today) that have a class still running later. */
 function bookableDays(items: Bookable[], now: Now) {
   const ahead = Math.max(...items.map((i) => (i.dates.mode === "weekly" ? i.dates.daysAhead : 0)), 0);
-  return upcomingDays(now.date, ahead + 1).filter((d) => classesOn(items, d).some((i) => !classStarted(i, d, now)));
+  return upcomingDays(now.date, ahead + 1).filter((d) => classesOn(items, d, now.date).some((i) => !classStarted(i, d, now)));
 }
 
 /** Every class still to come that day is fully booked. */
 const dayFull = (items: Bookable[], d: string, now: Now) => {
-  const left = classesOn(items, d).filter((i) => !classStarted(i, d, now));
+  const left = classesOn(items, d, now.date).filter((i) => !classStarted(i, d, now));
   return left.length > 0 && left.every((i) => classFull(i, d));
 };
 
@@ -53,7 +53,7 @@ export function ClassFinder({
   const days = now ? bookableDays(items, now) : [];
   const day = (selected && date) || (browsing && days.includes(browsing) ? browsing : "") || days.find((d) => now && !dayFull(items, d, now)) || days[0] || "";
   const ahead = Math.max(...items.map((i) => (i.dates.mode === "weekly" ? i.dates.daysAhead : 0)), 0);
-  const onDay = classesOn(items, day);
+  const onDay = classesOn(items, day, now?.date);
 
   const pickDay = (d: string) => {
     setBrowsing(d);
@@ -103,8 +103,11 @@ export function ClassFinder({
                     <span className="min-w-0 flex-1 border-l border-forest/10 pl-4 sm:pl-5">
                       <span className="block font-medium text-ink">{item.title}</span>
                       <span className="block text-sm text-muted">
-                        {started ? "Already started" : full ? "Fully booked" : left != null && left <= 5 ? `Only ${left} ${left === 1 ? "place" : "places"} left · ${item.meta}` : item.meta}
+                        {started ? "Already started" : full ? "Fully booked" : item.meta}
                       </span>
+                      {!started && !full && placesLabel(item, day) && (
+                        <span className={`block text-sm font-medium ${left != null && left <= 5 ? "text-clay-dark" : "text-forest"}`}>{placesLabel(item, day)}</span>
+                      )}
                     </span>
                     <span className="hidden text-right text-sm sm:block">
                       <span className="block font-medium text-forest">{formatMoney(item.price, item.currency)}</span>

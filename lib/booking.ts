@@ -12,7 +12,7 @@ import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-t
 export type Currency = "USD" | "LKR";
 
 export type Bookable = {
-  /** "retreat:<date id>" or "class:<timetable class id>". Used in the /book URL. */
+  /** "retreat:<date id>", "class:<timetable class id>" or "event:<special class id>". Used in the /book URL. */
   id: string;
   kind: "retreat" | "class";
   title: string;
@@ -35,6 +35,8 @@ export type Bookable = {
   priceNote?: string;
   status: "open" | "few" | "full";
   spotsLeft?: number;
+  /** Retreats: most people on these dates, all bookings together. Undefined: no limit. */
+  capacity?: number;
   offer?: string;
   maxGuests: number;
   /** Retreats have fixed dates; a class runs at a set time on some weekdays, and the guest picks the day. */
@@ -47,6 +49,8 @@ export type Bookable = {
         time: string;
         durationMin: number;
         daysAhead: number;
+        /** Special classes: the one date it runs (YYYY-MM-DD). */
+        on?: string;
         /** Days the shala is closed (YYYY-MM-DD). */
         closed?: string[];
         /** Most people in this class on one day, all bookings together. Undefined: no limit. */
@@ -80,8 +84,13 @@ export function upcomingDays(today: string, count: number) {
 /** True when a weekly class runs on this date: one of its weekdays, and the shala isn't closed. */
 export function classRunsOn(item: Bookable, date: string) {
   if (item.dates.mode !== "weekly") return false;
+  if (item.dates.on) return date === item.dates.on;
   return item.dates.days.includes(weekdayOf(date)) && !(item.dates.closed ?? []).includes(date);
 }
+
+/** True when a class runs on `date` and `date` is within its booking window from `today`. */
+export const classBookableOn = (item: Bookable, date: string, today: string) =>
+  item.dates.mode === "weekly" && classRunsOn(item, date) && date <= addDays(today, item.dates.daysAhead);
 
 /** True when the class on `date` has already started (Sri Lanka time). */
 export function classStarted(item: Bookable, date: string, now: { date: string; minutes: number }) {
@@ -100,6 +109,14 @@ export function placesLeft(item: Bookable, date?: string): number | null {
     return Math.max(0, capacity - (booked?.[date] ?? 0));
   }
   return typeof item.spotsLeft === "number" ? Math.max(0, item.spotsLeft) : null;
+}
+
+/** "20 of 25 places left" for a class on `date`, or a retreat, for guests to see. null when there is no limit. */
+export function placesLabel(item: Bookable, date?: string) {
+  const capacity = item.dates.mode === "weekly" ? item.dates.capacity : item.capacity;
+  if (capacity == null || (item.dates.mode === "weekly" && !date)) return null;
+  const left = placesLeft(item, date) ?? capacity;
+  return `${left} of ${capacity} ${capacity === 1 ? "place" : "places"} left`;
 }
 
 /** True when a class is fully booked on `date`. */
@@ -207,13 +224,16 @@ export function classWhen(item: Bookable, date: string) {
   return `${formatDay(date)} · ${formatTimeRange(item.dates.time, item.dates.durationMin)}`;
 }
 
-/** Plain-text summary for the email and the WhatsApp fallback. */
-export function bookingSummary(item: Bookable, v: BookingValues) {
+/**
+ * Plain-text summary for the emails and the WhatsApp fallback.
+ * `paid`: for a booking paid by card, so it reads "Booking" and "Total" instead of a request's estimate.
+ */
+export function bookingSummary(item: Bookable, v: BookingValues, { paid = false } = {}) {
   const guests = Number(v.guests) || 1;
   return [
-    `Booking request: ${describeBooking(item, v)}`,
+    `${paid ? "Booking" : "Booking request"}: ${describeBooking(item, v)}`,
     `Guests: ${guests}`,
-    `Estimated total: ${formatMoney(bookingTotal(item, guests), item.currency)} (${formatMoney(item.price, item.currency)} ${item.unit})`,
+    `${paid ? "Total" : "Estimated total"}: ${formatMoney(bookingTotal(item, guests), item.currency)} (${formatMoney(item.price, item.currency)} ${item.unit})`,
     item.offer ? `Offer: ${item.offer}` : null,
     v.experience ? `Yoga experience: ${v.experience}` : null,
     "",

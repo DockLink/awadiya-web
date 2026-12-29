@@ -17,6 +17,7 @@ import {
   formatMoney,
   guestLimit,
   MAX_BOOKING_MESSAGE,
+  placesLabel,
   validateDetails,
   validateSelection,
   type Bookable,
@@ -29,6 +30,7 @@ import { placeholderFor } from "@/lib/cms/ella-types";
 import { ArrowRight, Check, WhatsAppIcon } from "@/components/ui/Icons";
 import { GuestStepper, useNow } from "@/components/booking/controls";
 import { ClassFinder } from "@/components/booking/ClassFinder";
+import { Turnstile } from "@/components/booking/Turnstile";
 import { nowInSriLanka } from "@/lib/class-time";
 
 const STEPS = [
@@ -71,8 +73,9 @@ const ErrorText = ({ id, children }: { id?: string; children: ReactNode }) => (
  * booking cards link to: /book?item=retreat:awakening-2026-12&guests=2
  * Sends a request (no payment) to the Server Action in app/book/actions.ts, or, for an Ella
  * class or a retreat when `onlinePay` is on, starts a OnePay card payment and sends the browser there.
+ * With `turnstileSiteKey`, the review step shows Cloudflare's bot check and sending waits for it.
  */
-export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[]; onlinePay?: boolean }) {
+export function BookingCheckout({ items, onlinePay = false, turnstileSiteKey = null }: { items: Bookable[]; onlinePay?: boolean; turnstileSiteKey?: string | null }) {
   const params = useSearchParams();
   const uid = useId();
   const id = (f: string) => `${uid}-${f}`;
@@ -91,6 +94,9 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
   const [errors, setErrors] = useState<Partial<Record<BookingField, string>>>({});
   const [step, setStep] = useState<StepId>(initialItem ? (initialItem.dates.mode === "weekly" && !params.get("date") ? "booking" : "details") : "booking");
   const startedAt = useRef(0);
+  const [humanToken, setHumanToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const waitingForCheck = Boolean(turnstileSiteKey) && !humanToken;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const movedRef = useRef(false);
 
@@ -119,6 +125,12 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
   // Payment started: go to OnePay's secure page.
   useEffect(() => {
     if (state.status === "pay") window.location.assign(state.url);
+  }, [state]);
+
+  // The server used up the bot check's token: get a new one for the next try.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing with the action result
+    if (state.status === "failed" || state.status === "invalid") setTurnstileReset((n) => n + 1);
   }, [state]);
 
   // Server said something is off: show its errors on the right step.
@@ -155,8 +167,10 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
       go(Object.keys(errs).some((k) => SELECTION_FIELDS.includes(k as BookingField)) ? "booking" : "details");
       return;
     }
+    if (!payNow || waitingForCheck) return;
     const fd = new FormData(e.currentTarget);
     fd.set("started_at", String(startedAt.current));
+    if (humanToken) fd.set("cf-turnstile-response", humanToken);
     startTransition(() => action(fd));
   };
 
@@ -375,12 +389,14 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
                 </div>
               ) : (
                 <div className="mt-6 rounded-2xl bg-forest p-6 text-sand">
-                  <p className="font-medium">Nothing is paid now.</p>
+                  <p className="font-medium">Book this one on WhatsApp.</p>
                   <p className="mt-1 text-sm text-sand/80">
-                    We check your place and reply on WhatsApp or email with the confirmation and how to pay. {site.replyTime}
+                    Card payment isn&rsquo;t available for this booking right now. Send your details on WhatsApp and we&rsquo;ll confirm your place and how to pay. {site.replyTime}
                   </p>
                 </div>
               )}
+
+              {turnstileSiteKey && payNow && <Turnstile siteKey={turnstileSiteKey} action="booking" onToken={setHumanToken} resetKey={turnstileReset} />}
 
               {state.status === "failed" && (
                 <div role="alert" className="mt-6 rounded-2xl border border-clay/30 bg-clay/5 p-5">
@@ -392,23 +408,29 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
               )}
 
               <StepActions onBack={() => go("details")}>
-                <button type="submit" disabled={pending} className={`${primaryBtn} disabled:opacity-60`}>
-                  {pending ? (payNow ? "Starting payment…" : "Sending…") : payNow ? `Pay ${formatMoney(bookingTotal(item, guests), item.currency)}` : "Send booking request"}
-                  {!pending && <ArrowRight className="size-4" />}
-                </button>
+                {payNow ? (
+                  <button type="submit" disabled={pending || waitingForCheck} className={`${primaryBtn} disabled:opacity-60`}>
+                    {pending ? "Starting payment…" : `Pay ${formatMoney(bookingTotal(item, guests), item.currency)}`}
+                    {!pending && <ArrowRight className="size-4" />}
+                  </button>
+                ) : (
+                  <a href={waFallback} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-whatsapp px-6 font-medium text-white hover:bg-whatsapp-dark">
+                    <WhatsAppIcon /> Send it on WhatsApp
+                  </a>
+                )}
               </StepActions>
-              <p className="mt-4 text-sm text-muted">
+              {payNow && <p className="mt-4 text-sm text-muted">
                 Prefer to chat?{" "}
                 <a href={waFallback} target="_blank" rel="noopener noreferrer" className="font-medium text-whatsapp-dark underline-offset-4 hover:underline">
                   Send the same request on WhatsApp
                 </a>
-              </p>
+              </p>}
             </section>
           )}
         </form>
       </div>
 
-      <Summary item={item} guests={guests} date={date} payNow={payNow} />
+      <Summary item={item} guests={guests} date={date} payNow={payNow} onlinePay={onlinePay} />
     </div>
   );
 }
@@ -473,6 +495,7 @@ function ItemChooser({ items, value, date, onChange }: { items: Bookable[]; valu
                       <span className="block text-sm font-medium text-forest">
                         {full ? "Fully booked" : `${formatMoney(i.price, i.currency)} ${i.unit}`}
                       </span>
+                      {!full && placesLabel(i) && <span className="block text-xs text-muted">{placesLabel(i)}</span>}
                     </span>
                     <span className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border ${selected ? "border-forest bg-forest text-sand" : "border-forest/30"}`}>
                       {selected && <Check className="size-3" />}
@@ -495,7 +518,7 @@ function ItemChooser({ items, value, date, onChange }: { items: Bookable[]; valu
   );
 }
 
-function Summary({ item, guests, date, payNow }: { item?: Bookable; guests: number; date: string; payNow: boolean }) {
+function Summary({ item, guests, date, payNow, onlinePay }: { item?: Bookable; guests: number; date: string; payNow: boolean; onlinePay: boolean }) {
   return (
     <aside aria-label="Your booking" className="lg:sticky lg:top-28 lg:self-start">
       <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-forest/10">
@@ -536,9 +559,9 @@ function Summary({ item, guests, date, payNow }: { item?: Bookable; guests: numb
         )}
       </div>
       <ul className="mt-5 space-y-2.5 px-1 text-sm text-muted">
-        {(payNow
+        {(payNow || (!item && onlinePay)
           ? ["Card payment on OnePay’s secure page", "Your place is booked once it goes through", "We never see or store your card details"]
-          : ["Nothing is paid now", "A real person confirms your place", "We usually reply within 24 hours"]
+          : ["Book on WhatsApp", "A real person confirms your place", "We usually reply within 24 hours"]
         ).map((t) => (
           <li key={t} className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-moss" /> {t}

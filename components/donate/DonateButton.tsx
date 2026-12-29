@@ -185,6 +185,8 @@ export function DonateButton({ campaign, campaignId, onlinePay = false, giving, 
                         setCustom(e.target.value);
                         setAmount(Math.floor(Number(e.target.value)));
                       }}
+                      // A scroll wheel over a focused number box would change the amount: scroll the page instead.
+                      onWheel={(e) => e.currentTarget.blur()}
                       className="w-full bg-transparent px-3 py-3 text-base outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>

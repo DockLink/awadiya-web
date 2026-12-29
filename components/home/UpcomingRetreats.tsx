@@ -19,7 +19,7 @@ export async function UpcomingRetreats({
   id = "upcoming",
   eyebrow = "Upcoming retreats",
   title = "Gift yourself the gift of presence",
-  intro = "Small groups, all inclusive. Reserve your place with a WhatsApp message and we'll confirm the details with you.",
+  intro = "Small groups, all inclusive. Pick your dates and book your place online.",
   className = "",
 }: {
   limit?: number;
@@ -63,7 +63,7 @@ export async function UpcomingRetreats({
                         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.cls}`}>{status.text}</span>
                         {typeof r.spotsLeft === "number" && !full && (
                           <span className="text-xs text-muted">
-                            {r.spotsLeft} {r.spotsLeft === 1 ? "spot" : "spots"} left
+                            {r.maxParticipants != null ? `${r.spotsLeft} of ${r.maxParticipants} places left` : `${r.spotsLeft} ${r.spotsLeft === 1 ? "spot" : "spots"} left`}
                           </span>
                         )}
                         {r.offer && !full && <span className="text-xs font-medium text-clay-dark">{r.offer}</span>}
@@ -74,9 +74,7 @@ export async function UpcomingRetreats({
                         Join the waiting list
                       </Button>
                     ) : (
-                      <Button href={waLink(`Hi, I'd like to reserve the ${r.name} on ${dates}. We are … people.`)} variant="whatsapp">
-                        <WhatsAppIcon /> Reserve on WhatsApp
-                      </Button>
+                      <Button href="/retreats#dates">Book</Button>
                     )}
                   </li>
                 );
