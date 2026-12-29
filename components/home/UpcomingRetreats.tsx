@@ -1,5 +1,5 @@
 import { getUpcomingRetreats } from "@/lib/retreats";
-import { dayCount, formatDateRange, formatUsd } from "@/lib/format";
+import { dayCount, formatDateRange, formatPrice } from "@/lib/format";
 import { retreatEventsJsonLd } from "@/lib/jsonld";
 import { waLink } from "@/lib/whatsapp";
 import type { RetreatStatus } from "@/data/retreats";
@@ -56,7 +56,7 @@ export async function UpcomingRetreats({
                         <MapPin /> {r.location}
                       </p>
                       <p>
-                        <span className="font-sans text-xl font-semibold text-forest">{formatUsd(r.priceUsd)}</span>{" "}
+                        <span className="font-sans text-xl font-semibold text-forest">{formatPrice(r.price, r.currency)}</span>{" "}
                         <span className="text-muted">{r.priceNote}</span>
                       </p>
                       <p className="flex flex-wrap items-center gap-2">

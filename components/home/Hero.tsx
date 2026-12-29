@@ -3,7 +3,7 @@ import Link from "next/link";
 import hero from "@/public/images/home/hero.jpg";
 import { site } from "@/data/site";
 import { getUpcomingRetreats } from "@/lib/retreats";
-import { formatDateRange, formatUsd } from "@/lib/format";
+import { formatDateRange, formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Section";
 import { ArrowRight } from "@/components/ui/Icons";
@@ -59,7 +59,7 @@ export async function Hero() {
               <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-white/70">Next retreat</p>
               <p className="mt-2 font-serif text-3xl leading-tight">{formatDateRange(next.start, next.end)}</p>
               <p className="mt-1 text-sm text-white/80">
-                {next.name} · {formatUsd(next.priceUsd)} {next.priceNote}
+                {next.name} · {formatPrice(next.price, next.currency)} {next.priceNote}
               </p>
               <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#f3e3c8]">
                 See dates <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />

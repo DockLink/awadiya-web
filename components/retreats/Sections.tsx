@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { formatUsd } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 import { photoSpan, placeholderFor, type Section } from "@/lib/cms/ella-types";
 import type { RetreatContent } from "@/lib/cms/retreat-types";
@@ -90,11 +90,11 @@ export function BookingTerms({ content }: Props) {
 }
 
 /* ---------- What's included ---------- */
-export function Included({ content, fromUsd }: Props & { fromUsd: number | null }) {
+export function Included({ content, from }: Props & { from: { price: number; currency: string } | null }) {
   const s = content.sections.included;
   const { included, notIncluded } = content.settings;
   if (!s.visible || (included.length === 0 && notIncluded.length === 0)) return null;
-  const intro = s.intro.includes("{price}") ? (fromUsd !== null ? s.intro.replace("{price}", formatUsd(fromUsd)) : "") : s.intro;
+  const intro = s.intro.includes("{price}") ? (from !== null ? s.intro.replace("{price}", formatPrice(from.price, from.currency)) : "") : s.intro;
   return (
     <section id="included" aria-labelledby="included-title" className="scroll-mt-32 bg-forest py-20 text-sand sm:py-24">
       <Container>

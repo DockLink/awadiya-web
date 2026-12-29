@@ -275,7 +275,10 @@ model RetreatProgram {
   nights       Int?
   /// Maximum participants per date, all bookings together. null = no limit.
   groupSizeMax Int?     @map("group_size_max")
+  /// The price, in `currency` (the column keeps its old name).
   priceUsd     Int      @default(250) @map("price_usd")
+  /// 'USD' | 'LKR' (CHECK in SQL)
+  currency     String   @default("USD")
   priceNote    String   @default("all inclusive") @map("price_note")
   location     String   @default("Avadiya, Maligawila")
   guide        String   @default("")
@@ -297,7 +300,10 @@ model RetreatDate {
   programId String   @map("program_id") @db.Uuid
   startDate DateTime @map("start_date") @db.Date
   endDate   DateTime @map("end_date") @db.Date
+  /// The date's own price, in its `currency` or else the retreat type's. null = the type's price.
   priceUsd  Int?     @map("price_usd")
+  /// 'USD' | 'LKR' (CHECK in SQL), set only with the date's own price. null = the retreat type's.
+  currency  String?
   priceNote String   @default("") @map("price_note")
   /// 'open' | 'few' | 'full' (CHECK in SQL)
   status    String   @default("open")

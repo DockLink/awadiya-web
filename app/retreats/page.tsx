@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { dayCount, formatDateRange, formatUsd } from "@/lib/format";
+import { dayCount, formatDateRange, formatPrice } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
-import { fromPriceUsd, getRetreatContent } from "@/lib/cms/retreats";
+import { fromPrice, getRetreatContent } from "@/lib/cms/retreats";
 import type { RetreatContent } from "@/lib/cms/retreat-types";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, WhatsAppIcon } from "@/components/ui/Icons";
@@ -51,7 +51,7 @@ function NextRetreatCard({ content }: { content: RetreatContent }) {
       <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-white/70">Next retreat</p>
       <p className="mt-2 font-serif text-3xl leading-tight">{formatDateRange(next.start, next.end)}</p>
       <p className="mt-1 text-sm text-white/80">
-        {days} days{next.nights ? ` · ${next.nights} nights` : ""} · {formatUsd(next.priceUsd)} {next.priceNote}
+        {days} days{next.nights ? ` · ${next.nights} nights` : ""} · {formatPrice(next.price, next.currency)} {next.priceNote}
       </p>
       <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#f3e3c8]">
         Reserve your place <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -102,7 +102,7 @@ export default async function Page() {
         <BookingList kind="retreat" id="dates" eyebrow={s.dates.eyebrow} title={s.dates.title} intro={s.dates.intro || undefined} className="bg-stone/60" />
       )}
       <BookingTerms content={content} />
-      <Included content={content} fromUsd={fromPriceUsd(content)} />
+      <Included content={content} from={fromPrice(content)} />
       <RetreatDay content={content} />
       <Itinerary content={content} />
       <WhereYouStay content={content} />

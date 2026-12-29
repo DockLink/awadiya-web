@@ -4,7 +4,7 @@
  *
  * A booking is a request the team confirms by WhatsApp or email, or, when OnePay is set up,
  * paid online straight away (pay = "online", see lib/payments/): Ella classes in LKR,
- * retreats in their own currency (USD).
+ * retreats in their own currency (USD or LKR, set in the CMS).
  */
 import type { Day, ImageSrc } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-time";

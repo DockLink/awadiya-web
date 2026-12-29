@@ -3,6 +3,7 @@
  * Safe to import from client components.
  */
 import type { Retreat } from "@/data/retreats";
+import type { Currency } from "@/lib/booking";
 import type { Faq, ImageSrc, PagePhoto, Section } from "@/lib/cms/ella-types";
 
 export const RETREAT_SECTION_KEYS = [
@@ -50,7 +51,9 @@ export type RetreatProgram = {
   days: number;
   nights: number | null;
   groupSizeMax: number | null;
-  priceUsd: number;
+  /** In `currency`. */
+  price: number;
+  currency: Currency;
   priceNote: string;
   location: string;
   guide: string;

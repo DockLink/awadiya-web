@@ -2,6 +2,8 @@
  * Retreat dates. Edited in the CMS at /admin/retreats; this list is only the fallback
  * used while Supabase isn't connected (see lib/cms/retreats.ts).
  */
+import type { Currency } from "@/lib/booking";
+
 export type RetreatStatus = "open" | "few" | "full";
 
 export type Retreat = {
@@ -11,7 +13,9 @@ export type Retreat = {
   start: string;
   end: string;
   location: string;
-  priceUsd: number;
+  /** In `currency`. */
+  price: number;
+  currency: Currency;
   priceNote: string;
   status: RetreatStatus;
   /** Leave undefined if not tracked. */
@@ -40,7 +44,8 @@ export const retreats: Retreat[] = [
     start: "2026-12-17",
     end: "2026-12-20",
     location: "Avadiya, Maligawila",
-    priceUsd: 250,
+    price: 250,
+    currency: "USD",
     priceNote: "all inclusive",
     status: "open",
     offer: "Bring a friend: 20% off",

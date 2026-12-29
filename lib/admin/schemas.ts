@@ -21,6 +21,9 @@ const optionalId = z.preprocess((v) => (v === "" || v === undefined ? null : v),
 const optionalInt = (min: number, max: number) => z.preprocess((v) => (v === "" || v === undefined || v === null ? null : v), int(min, max).nullable());
 const list = (maxItems: number, maxLen: number) => z.array(text(maxLen)).max(maxItems).transform((a) => a.filter(Boolean));
 const optionalDate = z.preprocess((v) => (v === "" || v === undefined ? null : v), date.nullable());
+const currency = z.enum(["USD", "LKR"], "Choose USD or LKR.");
+/** "" = the retreat type's currency. */
+const optionalCurrency = z.preprocess((v) => (v === "" || v === undefined ? null : v), currency.nullable());
 const lkr = (s: string) => Number(s.replace(/^(?:LKR|Rs\.?)\s*/i, "").replace(/[,\s]/g, ""));
 
 /** Impact lines, one per line, e.g. "1,000 = one native sapling and a year of care". */
@@ -149,7 +152,8 @@ export const tableSchemas = {
     days: int(1, 60),
     nights: optionalInt(0, 60),
     group_size_max: optionalInt(1, 500),
-    price_usd: int(0, 100_000),
+    price_usd: int(0, 10_000_000),
+    currency: z.preprocess((v) => (v === "" || v === undefined || v === null ? "USD" : v), currency),
     price_note: text(60),
     location: text(80),
     guide: text(120),
@@ -162,7 +166,8 @@ export const tableSchemas = {
       program_id: z.uuid("Choose a retreat type."),
       start_date: date,
       end_date: date,
-      price_usd: optionalInt(0, 100_000),
+      price_usd: optionalInt(0, 10_000_000),
+      currency: optionalCurrency,
       price_note: text(60),
       status: z.enum(["open", "few", "full"]),
       spots_left: optionalInt(0, 200),
@@ -174,7 +179,8 @@ export const tableSchemas = {
       max_participants: optionalInt(1, 500),
       published: bool,
     })
-    .refine((v) => v.end_date >= v.start_date, { message: "The last day must be on or after the first day.", path: ["end_date"] }),
+    .refine((v) => v.end_date >= v.start_date, { message: "The last day must be on or after the first day.", path: ["end_date"] })
+    .refine((v) => v.currency === null || v.price_usd !== null, { message: "Add this date’s price in that currency, or choose “Same as the retreat type”.", path: ["price_usd"] }),
   donation_campaigns: z
     .object({
       slug: required(60, "A short id").regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes, e.g. tree-planting-2027."),
