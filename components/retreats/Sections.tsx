@@ -234,10 +234,12 @@ export function WhereYouStay({ content }: Props) {
 export function Food({ content }: Props) {
   const s = content.sections.food;
   if (!s.visible) return null;
+  // The first photo is large, with two squares beside it; any more follow below, two per row.
   const [main, ...rest] = content.foodPhotos;
+  const more = rest.length > 2;
   return (
     <section id="food" aria-labelledby="food-title" className="scroll-mt-32 py-20 sm:py-28">
-      <Container className={`grid items-center gap-12 lg:gap-16 ${main ? "lg:grid-cols-[1fr_1.1fr]" : ""}`}>
+      <Container className={`grid gap-12 lg:gap-16 ${more ? "items-start" : "items-center"} ${main ? "lg:grid-cols-[1fr_1.1fr]" : ""}`}>
         <div>
           <SectionHeading id="food-title" eyebrow={s.eyebrow || undefined} title={s.title} />
           <div className="mt-6 space-y-4 text-lg leading-relaxed text-muted">
@@ -249,14 +251,18 @@ export function Food({ content }: Props) {
         </div>
         {main && (
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div className={`reveal relative overflow-hidden rounded-2xl ${rest.length ? "row-span-2 aspect-[3/4]" : "col-span-2 aspect-[4/3]"}`}>
+            <div className={`reveal relative overflow-hidden rounded-2xl ${more ? "row-span-2" : rest.length ? "row-span-2 aspect-[3/4]" : "col-span-2 aspect-[4/3]"}`}>
               <Image src={main.src} alt={main.alt} fill placeholder={placeholderFor(main.src)} sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
             </div>
-            {rest.slice(0, 2).map((p) => (
-              <div key={typeof p.src === "string" ? p.src : p.src.src} className="reveal relative aspect-square overflow-hidden rounded-2xl">
-                <Image src={p.src} alt={p.alt} fill placeholder={placeholderFor(p.src)} sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
-              </div>
-            ))}
+            {rest.map((p, i) => {
+              // A last photo alone in its row fills the row.
+              const wide = more && i === rest.length - 1 && i % 2 === 0;
+              return (
+                <div key={`${i}-${typeof p.src === "string" ? p.src : p.src.src}`} className={`reveal relative overflow-hidden rounded-2xl ${wide ? "col-span-2 aspect-[2/1]" : "aspect-square"}`}>
+                  <Image src={p.src} alt={p.alt} fill placeholder={placeholderFor(p.src)} sizes={wide ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"} className="object-cover" />
+                </div>
+              );
+            })}
           </div>
         )}
       </Container>

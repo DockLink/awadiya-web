@@ -289,7 +289,7 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
               />
               <div className="mt-5">{photoEditor("stay", "Add a room photo", true)}</div>
             </Panel>
-            <Panel title="Food" intro="The food text is under Page text. The first three photos are shown, the first one large.">
+            <Panel title="Food" intro="The food text is under Page text. All photos are shown, the first one large. Use the arrows to change the order.">
               <SingleForm
                 initial={settings(["dietary_note"])}
                 save={saveRetreatSettings}
