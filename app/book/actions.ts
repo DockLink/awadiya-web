@@ -55,7 +55,7 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
   // Pay now (Ella classes in LKR, retreats in USD), when OnePay is set up. The amount comes from the CMS, never the browser.
   if (values.pay === "online") {
     if (!canPayOnline(item) || !onepayConfigured()) {
-      return { status: "failed", values: { ...values, pay: "later" }, reason: "Online payment isn’t available for this booking. You can send it as a request instead." };
+      return { status: "failed", values: { ...values, pay: "later" }, reason: "Online payment isn’t available for this booking right now. Send it on WhatsApp and we’ll confirm your place." };
     }
     const guests = Number(values.guests);
     const reference = makeReference(8);
@@ -80,7 +80,7 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
       return {
         status: "failed",
         values: { ...values, pay: "later" },
-        reason: "We couldn’t start the card payment just now. Nothing was charged. Send it as a request instead, or try again in a minute.",
+        reason: "We couldn’t start the card payment just now. Nothing was charged. Try again in a minute, or send it on WhatsApp.",
       };
     }
   }
