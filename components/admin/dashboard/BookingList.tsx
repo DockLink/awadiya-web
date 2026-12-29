@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BOOKING_STATUSES, STATUS_LABEL } from "@/lib/booking-status";
 import { BookingCard, type BookingRow } from "@/components/admin/BookingCard";
-import { inputCls } from "@/components/admin/fields";
+import { SearchField } from "@/components/admin/dashboard/SearchField";
 import { href, type Params } from "@/components/admin/dashboard/params";
 import { COLUMNS, Empty, LoadError, whatLabel, type Db } from "@/components/admin/dashboard/shared";
 
@@ -47,7 +47,7 @@ export async function BookingList({ db, p, today, section }: { db: Db; p: Params
           <label htmlFor="q" className="block text-sm font-medium text-forest">
             Search name, phone, email or reference
           </label>
-          <input key={p.q} id="q" name="q" type="search" defaultValue={p.q} className={`${inputCls} w-72`} />
+          <SearchField defaultValue={p.q} />
         </div>
         <label className="flex items-center gap-2 pb-3 text-sm text-ink">
           <input type="checkbox" name="past" value="1" defaultChecked={p.past} className="size-4 accent-forest" /> Include past bookings

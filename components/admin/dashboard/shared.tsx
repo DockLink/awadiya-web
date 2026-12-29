@@ -5,6 +5,7 @@ import { COUNTED } from "@/lib/booking-status";
 import { formatTimeRange } from "@/lib/class-time";
 import { formatDateRange } from "@/lib/format";
 import { BookingCard, type BookingRow } from "@/components/admin/BookingCard";
+import { ShowMore } from "@/components/admin/dashboard/ShowMore";
 
 export type Db = Awaited<ReturnType<typeof requireAdmin>>["db"];
 
@@ -104,11 +105,11 @@ export function Group({ title, sub, extra, rows }: { title: string; sub?: string
         </p>
       </div>
       {rows.length ? (
-        <ul className="mt-3 space-y-2">
+        <ShowMore limit={5}>
           {sortForGroup(rows).map((b) => (
             <BookingCard key={b.id} b={b} whatLabel={whatLabel(b)} />
           ))}
-        </ul>
+        </ShowMore>
       ) : (
         <p className="mt-2 text-sm text-muted">No bookings yet.</p>
       )}
