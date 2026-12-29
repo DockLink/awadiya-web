@@ -43,6 +43,13 @@ export async function ClassBookings({ db, p, today, upcoming }: { db: Db; p: Par
 
 /* ---------- By day ---------- */
 
+/** "12 of 25 places taken" (cancelled bookings don't count), or "Full". */
+function capacityLine(c: Bookable, date: string) {
+  if (c.dates.mode !== "weekly" || c.dates.capacity == null) return null;
+  const taken = c.dates.booked?.[date] ?? 0;
+  return taken >= c.dates.capacity ? `Full (${taken} of ${c.dates.capacity} places)` : `${taken} of ${c.dates.capacity} places taken`;
+}
+
 async function DayView({ db, p, today, classes }: { db: Db; p: Params; today: string; classes: Bookable[] }) {
   const monday = addDays(p.date, -DAYS.indexOf(weekdayOf(p.date)));
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
@@ -63,7 +70,7 @@ async function DayView({ db, p, today, classes }: { db: Db; p: Params; today: st
       id: c.id,
       time: c.dates.mode === "weekly" ? c.dates.time : "",
       title: c.title,
-      sub: [c.when, c.guide].filter(Boolean).join(" · "),
+      sub: [c.when, c.guide, p.date >= today ? capacityLine(c, p.date) : null].filter(Boolean).join(" · "),
     })),
     ...offTimetable.map((id) => {
       const b = dayRows.find((r) => r.item_id === id)!;

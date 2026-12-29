@@ -15,6 +15,7 @@ import {
   describeBooking,
   firstOpenDay,
   formatMoney,
+  guestLimit,
   MAX_BOOKING_MESSAGE,
   validateDetails,
   validateSelection,
@@ -80,14 +81,13 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
 
   const bookable = items.filter((i) => i.status !== "full");
   const initialItem = bookable.find((i) => i.id === params.get("item"));
-  const initialGuests = Math.min(Math.max(1, Number(params.get("guests")) || 1), initialItem?.maxGuests ?? 10);
+  const initialGuests = Math.min(Math.max(1, Number(params.get("guests")) || 1), initialItem ? guestLimit(initialItem, params.get("date") ?? undefined) : 10);
 
   const [itemId, setItemId] = useState(initialItem?.id ?? "");
   const [guests, setGuests] = useState(initialGuests);
   const [pickedDate, setPickedDate] = useState(params.get("date") ?? "");
   const [experience, setExperience] = useState("");
   const [details, setDetails] = useState({ name: "", phone: "", email: "", message: "" });
-  const [payChoice, setPayChoice] = useState<"online" | "later">("online");
   const [errors, setErrors] = useState<Partial<Record<BookingField, string>>>({});
   const [step, setStep] = useState<StepId>(initialItem ? (initialItem.dates.mode === "weekly" && !params.get("date") ? "booking" : "details") : "booking");
   const startedAt = useRef(0);
@@ -98,7 +98,10 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
   // A class with no day picked yet defaults to the next day it can still be booked.
   const date = item?.dates.mode === "weekly" ? pickedDate || firstOpenDay(now, item) || "" : "";
   const offerPay = onlinePay && canPayOnline(item);
-  const payNow = offerPay && payChoice === "online";
+  // Card payment is the only way to book when it is available; requests are for bookings that can't be paid online.
+  const payNow = offerPay;
+  // No more guests than the places left (in this class that day, or on these retreat dates).
+  const maxGuests = item ? guestLimit(item, date || undefined) : 10;
   const values: BookingValues = { item: itemId, guests: String(guests), date, experience, ...details, pay: payNow ? "online" : "later" };
   const index = STEPS.findIndex((s) => s.id === step);
 
@@ -248,7 +251,7 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
                   setItemId(v);
                   if (d !== undefined) setPickedDate(d);
                   const next = items.find((i) => i.id === v);
-                  if (next) setGuests((g) => Math.min(g, next.maxGuests));
+                  if (next) setGuests((g) => Math.min(g, guestLimit(next, d ?? (next.dates.mode === "weekly" ? date : undefined))));
                   setErrors((x) => ({ ...x, item: undefined, date: undefined, guests: undefined }));
                 }}
               />
@@ -272,9 +275,14 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
                     </div>
                   )}
                   <div className="border-t border-forest/10 pt-6">
-                    <GuestStepper id={id("guests")} value={guests} onChange={(n) => (setGuests(n), setErrors((x) => ({ ...x, guests: undefined })))} max={item.maxGuests} label="How many of you?" />
+                    <GuestStepper id={id("guests")} value={guests} onChange={(n) => (setGuests(n), setErrors((x) => ({ ...x, guests: undefined })))} max={maxGuests} label="How many of you?" />
                     {errors.guests && <ErrorText>{errors.guests}</ErrorText>}
-                    {guests >= item.maxGuests && (
+                    {guests >= maxGuests && maxGuests < item.maxGuests && (
+                      <p className="mt-2 text-sm text-clay-dark">
+                        Only {maxGuests} {maxGuests === 1 ? "place" : "places"} left{item.dates.mode === "weekly" ? " in this class" : ""}.
+                      </p>
+                    )}
+                    {guests >= item.maxGuests && maxGuests >= item.maxGuests && (
                       <p className="mt-2 text-sm text-muted">
                         A bigger group?{" "}
                         <a href={waLink(`Hi, we're a group of more than ${item.maxGuests} for ${item.title}. `)} target="_blank" rel="noopener noreferrer" className="font-medium text-clay underline-offset-4 hover:underline">
@@ -359,34 +367,12 @@ export function BookingCheckout({ items, onlinePay = false }: { items: Bookable[
               </dl>
 
               {offerPay ? (
-                <fieldset className="mt-6">
-                  <legend className="text-sm font-medium text-forest">How would you like to pay?</legend>
-                  <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                    {(
-                      [
-                        ["online", "Pay now by card", `${formatMoney(bookingTotal(item, guests), item.currency)}, securely with OnePay. Your place is booked straight away.`],
-                        [
-                          "later",
-                          "Send a request, pay later",
-                          `We confirm your place on WhatsApp or email first${item.kind === "class" ? ". Pay at the shala." : ", with how to pay."}${item.offer ? ` ${item.offer} applies.` : ""}`,
-                        ],
-                      ] as const
-                    ).map(([value, title, text]) => (
-                      <label
-                        key={value}
-                        className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest/30 ${
-                          payChoice === value ? "border-forest bg-white ring-2 ring-forest/15" : "border-forest/15 bg-white/60 hover:border-forest/40"
-                        }`}
-                      >
-                        <input type="radio" name="pay_choice" value={value} checked={payChoice === value} onChange={() => (setPayChoice(value), setErrors((x) => ({ ...x, email: undefined })))} className="mt-1 accent-forest" />
-                        <span>
-                          <span className="block font-medium text-ink">{title}</span>
-                          <span className="mt-0.5 block text-sm text-muted">{text}</span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
+                <div className="mt-6 rounded-2xl border border-forest bg-white p-5 ring-2 ring-forest/15">
+                  <p className="font-medium text-ink">Pay now by card</p>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {formatMoney(bookingTotal(item, guests), item.currency)}, securely with OnePay. Your place is booked straight away.
+                  </p>
+                </div>
               ) : (
                 <div className="mt-6 rounded-2xl bg-forest p-6 text-sand">
                   <p className="font-medium">Nothing is paid now.</p>
@@ -532,7 +518,7 @@ function Summary({ item, guests, date, payNow }: { item?: Bookable; guests: numb
                 {item.priceNote && <p className="text-xs text-muted">{item.priceNote[0].toUpperCase() + item.priceNote.slice(1)}</p>}
                 {item.offer && (
                   <p className="rounded-lg bg-clay/10 px-3 py-2 text-xs font-medium text-clay-dark">
-                    {payNow ? `${item.offer}: to use it, choose “Send a request” and we apply it when we confirm` : `${item.offer}, applied when we confirm`}
+                    {payNow ? `${item.offer}: message us on WhatsApp before you pay and we’ll apply it` : `${item.offer}, applied when we confirm`}
                   </p>
                 )}
                 <div className="flex justify-between border-t border-forest/10 pt-3 text-base">

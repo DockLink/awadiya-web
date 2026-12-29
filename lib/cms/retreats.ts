@@ -4,7 +4,9 @@ import { connection } from "next/server";
 import { cmsEnabled } from "@/lib/supabase/env";
 import { publicClient } from "@/lib/supabase/public";
 import { todayInSriLanka } from "@/lib/format";
+import { bookedOn, getBookedPlaces } from "@/lib/availability";
 import type { Retreat, RetreatStatus } from "@/data/retreats";
+import type { Currency } from "@/lib/booking";
 import type { PhotoSize, Section } from "@/lib/cms/ella-types";
 import { retreatFallback, retreatSectionDefaults } from "@/lib/cms/retreat-fallback";
 import { RETREAT_SECTION_KEYS, type ListEntry, type RetreatContent, type RetreatProgram, type RetreatSectionKey } from "@/lib/cms/retreat-types";
@@ -13,10 +15,16 @@ import { RETREAT_SECTION_KEYS, type ListEntry, type RetreatContent, type Retreat
 type ProgramRow = {
   id: string; slug: string; name: string; summary: string; days: number; nights: number | null; group_size_max: number | null;
   price_usd: number; price_note: string; location: string; guide: string; offer: string; max_guests: number;
+  /** Added in migration 0006_retreat_currency: undefined until it is applied. */
+  currency?: string;
 };
 type DateRow = {
   id: string; program_id: string; start_date: string; end_date: string; price_usd: number | null; price_note: string; status: string;
   spots_left: number | null; offer: string; guide: string; summary: string; location: string; max_guests: number | null;
+  /** Added in migration 0005_capacity: undefined until it is applied. */
+  max_participants?: number | null;
+  /** Added in migration 0006_retreat_currency: undefined until it is applied. */
+  currency?: string | null;
 };
 type ListRow = { id: string; list_key: string; label: string; title: string; text: string; image_url: string; image_alt: string };
 type SectionRow = { key: string; eyebrow: string; title: string; intro: string; image_url: string; image_alt: string; image_position: string; message: string; visible: boolean };
@@ -40,7 +48,7 @@ export const getRetreatContent = cache(async (): Promise<RetreatContent> => {
 
 async function loadFromSupabase(today: string): Promise<RetreatContent> {
   const db = publicClient();
-  const [settings, sections, programs, dates, itinerary, lists, photos, faqs] = await Promise.all([
+  const [settings, sections, programs, dates, itinerary, lists, photos, faqs, booked] = await Promise.all([
     db.from("retreat_settings").select("*").eq("id", 1).maybeSingle(),
     db.from("page_sections").select("*").eq("page", "retreats"),
     db.from("retreat_programs").select("*").eq("published", true).order("sort"),
@@ -49,6 +57,7 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
     db.from("list_items").select("*").eq("page", "retreats").eq("published", true).order("sort"),
     db.from("page_photos").select("*").eq("page", "retreats").eq("published", true).order("sort"),
     db.from("faqs").select("question, answer").eq("page", "retreats").eq("published", true).order("sort"),
+    getBookedPlaces(),
   ]);
   for (const r of [settings, sections, programs, dates, itinerary, lists, photos, faqs]) {
     if (r.error) throw r.error;
@@ -78,7 +87,8 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
     days: p.days,
     nights: p.nights,
     groupSizeMax: p.group_size_max,
-    priceUsd: p.price_usd,
+    price: p.price_usd,
+    currency: asCurrency(p.currency),
     priceNote: p.price_note,
     location: p.location,
     guide: p.guide,
@@ -91,7 +101,14 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
   const dateList: Retreat[] = ((dates.data ?? []) as DateRow[]).flatMap((d) => {
     const p = programById.get(d.program_id);
     if (!p) return [];
-    const maxGuests = d.max_guests ?? (d.spots_left != null && d.spots_left > 0 ? Math.min(d.spots_left, p.maxGuests) : p.maxGuests);
+    // Maximum participants: the date's, else the retreat type's; places booked on the site count against it.
+    // A "Spots left" typed in the CMS still applies when it is lower.
+    const maxParticipants = d.max_participants ?? p.groupSizeMax ?? null;
+    const bookedPlaces = bookedOn(booked, `retreat:${d.id}`, d.start_date);
+    const left = maxParticipants != null ? Math.max(0, maxParticipants - bookedPlaces) : null;
+    const spotsLeft = left != null && d.spots_left != null ? Math.min(left, d.spots_left) : (left ?? d.spots_left);
+    const perBooking = d.max_guests ?? (d.spots_left != null && d.spots_left > 0 ? Math.min(d.spots_left, p.maxGuests) : p.maxGuests);
+    const maxGuests = spotsLeft != null && spotsLeft > 0 ? Math.min(perBooking, spotsLeft) : perBooking;
     return [
       {
         id: d.id,
@@ -100,16 +117,20 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
         start: d.start_date,
         end: d.end_date,
         location: d.location || p.location,
-        priceUsd: d.price_usd ?? p.priceUsd,
+        // The date's own price comes in its own currency (else the type's); no own price: the type's price and currency.
+        price: d.price_usd ?? p.price,
+        currency: d.price_usd != null ? asCurrency(d.currency ?? p.currency) : p.currency,
         priceNote: d.price_note || p.priceNote,
-        status: (d.spots_left === 0 ? "full" : d.status) as RetreatStatus,
-        spotsLeft: d.spots_left ?? undefined,
+        status: (spotsLeft === 0 ? "full" : d.status) as RetreatStatus,
+        spotsLeft: spotsLeft ?? undefined,
         offer: d.offer || p.offer || undefined,
         guide: d.guide || p.guide || undefined,
         summary: d.summary || p.summary || undefined,
         maxGuests,
         nights: p.nights,
         groupSizeMax: p.groupSizeMax,
+        maxParticipants,
+        booked: bookedPlaces,
       },
     ];
   });
@@ -161,8 +182,15 @@ async function loadFromSupabase(today: string): Promise<RetreatContent> {
   };
 }
 
-/** Lowest price across upcoming dates, or across retreat types when no dates are set. */
-export function fromPriceUsd(c: RetreatContent): number | null {
-  const prices = c.dates.length ? c.dates.map((d) => d.priceUsd) : c.programs.map((p) => p.priceUsd);
-  return prices.length ? Math.min(...prices) : null;
+const asCurrency = (v: string | null | undefined): Currency => (v === "LKR" ? "LKR" : "USD");
+
+/**
+ * Lowest price across upcoming dates, or across retreat types when no dates are set.
+ * Prices in USD and LKR aren't compared: with both, the lowest USD price is used.
+ */
+export function fromPrice(c: RetreatContent): { price: number; currency: Currency } | null {
+  const all = c.dates.length ? c.dates : c.programs;
+  const currency: Currency = all.some((r) => r.currency === "USD") ? "USD" : "LKR";
+  const prices = all.filter((r) => r.currency === currency).map((r) => r.price);
+  return prices.length ? { price: Math.min(...prices), currency } : null;
 }

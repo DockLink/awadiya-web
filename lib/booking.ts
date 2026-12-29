@@ -4,9 +4,9 @@
  *
  * A booking is a request the team confirms by WhatsApp or email, or, when OnePay is set up,
  * paid online straight away (pay = "online", see lib/payments/): Ella classes in LKR,
- * retreats in their own currency (USD).
+ * retreats in their own currency (USD or LKR, set in the CMS).
  */
-import type { Day, ImageSrc } from "@/lib/cms/ella-types";
+import type { Day, ImageSrc, Level } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-time";
 
 export type Currency = "USD" | "LKR";
@@ -24,6 +24,8 @@ export type Bookable = {
   summary: string;
   /** Small caps line under the summary, e.g. "4 days · Avadiya, Maligawila". */
   meta: string;
+  /** Ella classes: who the class is for, e.g. "Intermediate". */
+  level?: Level;
   /** First photo is the cover; the rest are swipeable on the card. */
   images: { src: ImageSrc; alt: string }[];
   price: number;
@@ -47,6 +49,10 @@ export type Bookable = {
         daysAhead: number;
         /** Days the shala is closed (YYYY-MM-DD). */
         closed?: string[];
+        /** Most people in this class on one day, all bookings together. Undefined: no limit. */
+        capacity?: number;
+        /** Places already booked, by day (YYYY-MM-DD). */
+        booked?: Record<string, number>;
       };
 };
 
@@ -83,10 +89,32 @@ export function classStarted(item: Bookable, date: string, now: { date: string; 
   return date < now.date || (date === now.date && toMinutes(item.dates.time) <= now.minutes);
 }
 
-/** The next day a class can still be booked, for its default day. */
+/**
+ * Places still free: in a class on `date`, or on a retreat's dates (spotsLeft).
+ * null when there is no limit.
+ */
+export function placesLeft(item: Bookable, date?: string): number | null {
+  if (item.dates.mode === "weekly") {
+    const { capacity, booked } = item.dates;
+    if (capacity == null || !date) return null;
+    return Math.max(0, capacity - (booked?.[date] ?? 0));
+  }
+  return typeof item.spotsLeft === "number" ? Math.max(0, item.spotsLeft) : null;
+}
+
+/** True when a class is fully booked on `date`. */
+export const classFull = (item: Bookable, date: string) => item.dates.mode === "weekly" && placesLeft(item, date) === 0;
+
+/** Most guests one booking can have: the per-booking limit, and no more than the places left. */
+export function guestLimit(item: Bookable, date?: string) {
+  const left = placesLeft(item, date);
+  return left != null && left > 0 ? Math.min(item.maxGuests, left) : item.maxGuests;
+}
+
+/** The next day a class can still be booked (not started, not full), for its default day. */
 export function firstOpenDay(now: { date: string; minutes: number } | null, item: Bookable | undefined) {
   if (!now || item?.dates.mode !== "weekly") return null;
-  return upcomingDays(now.date, item.dates.daysAhead + 1).find((d) => classRunsOn(item, d) && !classStarted(item, d, now)) ?? null;
+  return upcomingDays(now.date, item.dates.daysAhead + 1).find((d) => classRunsOn(item, d) && !classStarted(item, d, now) && !classFull(item, d)) ?? null;
 }
 
 /** "Wed 16 Dec" */
@@ -124,8 +152,12 @@ export function validateSelection(v: BookingValues, item: Bookable | undefined, 
     return errors;
   }
   if (item.status === "full") errors.item = "This one is full. Choose other dates or join the waiting list on WhatsApp.";
+  const left = item.status === "full" ? null : placesLeft(item, v.date);
   const guests = Number(v.guests);
   if (!Number.isInteger(guests) || guests < 1) errors.guests = "Please choose how many of you are coming.";
+  else if (left === 0 && item.dates.mode === "fixed") errors.item = "This one is full. Choose other dates or join the waiting list on WhatsApp.";
+  else if (left != null && left > 0 && guests > left)
+    errors.guests = `Only ${left} ${left === 1 ? "place is" : "places are"} left${item.dates.mode === "weekly" ? " in this class" : ""}. Please choose fewer guests.`;
   else if (guests > item.maxGuests) errors.guests = `For more than ${item.maxGuests} guests, please message us on WhatsApp.`;
   if (item.dates.mode === "weekly") {
     const date = v.date ?? "";
@@ -134,6 +166,7 @@ export function validateSelection(v: BookingValues, item: Bookable | undefined, 
     else if (!classRunsOn(item, date)) errors.date = `${item.title} doesn’t run on that day. Please choose another class or day.`;
     else if (now && date > addDays(now.date, item.dates.daysAhead)) errors.date = "Please choose one of the days shown.";
     else if (now && classStarted(item, date, now)) errors.date = "That class has already started. Please choose a later class.";
+    else if (left === 0) errors.date = `${item.title} is fully booked that day. Please choose another day or class.`;
   }
   if (v.experience && !(BOOKING_EXPERIENCE as readonly string[]).includes(v.experience)) errors.experience = "Please choose one of the options.";
   return errors;

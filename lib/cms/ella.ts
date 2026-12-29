@@ -97,6 +97,7 @@ async function loadFromSupabase(today: string): Promise<EllaContent> {
           bookingDaysAhead: st.booking_days_ahead,
           guideText: st.guide_text,
           maxGuests: st.max_guests,
+          classCapacity: st.class_capacity ?? 25, // undefined until migration 0005_capacity is applied
           seoTitle: st.seo_title || fallback.settings.seoTitle,
           seoDescription: st.seo_description || fallback.settings.seoDescription,
         }

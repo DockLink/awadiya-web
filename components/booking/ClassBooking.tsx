@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { bookHref, bookingTotal, classRunsOn, classStarted, formatDay, formatMoney, upcomingDays, type Bookable } from "@/lib/booking";
-import { DAYS, type Day } from "@/lib/cms/ella-types";
+import { bookHref, bookingTotal, classFull, classRunsOn, classStarted, formatDay, formatMoney, guestLimit, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
+import { DAYS, LEVELS, type Day } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes } from "@/lib/class-time";
 import { waLink } from "@/lib/whatsapp";
 import { ArrowRight, WhatsAppIcon } from "@/components/ui/Icons";
@@ -39,6 +39,9 @@ function weekSummary(classes: Bookable[]) {
   if (entries.length === 1 && entries[0][1].length === 7) return entries[0][0];
   return entries.map(([name, days]) => `${name} on ${listDays(days)}`).join(" · ");
 }
+
+/** "Intermediate", or "All levels / Intermediate" when classes at this time differ. */
+const levelsOf = (classes: Bookable[]) => LEVELS.filter((l) => classes.some((c) => c.level === l)).join(" / ");
 
 /** Ella booking: one card per class time (morning, afternoon, evening), like the retreat cards. */
 export function ClassBooking({ items }: { items: Bookable[] }) {
@@ -78,7 +81,7 @@ function TimeCard({ slot, priority }: { slot: Slot; priority: boolean }) {
           </h3>
           {first.guide && <p className="mt-1 text-muted">Guided by {first.guide}</p>}
           <p className="mt-3 max-w-xl leading-relaxed text-ink/80">{weekSummary(slot.classes)}</p>
-          <p className="mt-auto pt-4 text-[0.7rem] font-medium uppercase tracking-[0.18em] text-muted">{slot.durationMin} min · Drop-in · All levels</p>
+          <p className="mt-auto pt-4 text-[0.7rem] font-medium uppercase tracking-[0.18em] text-muted">{[`${slot.durationMin} min`, "Drop-in", levelsOf(slot.classes)].filter(Boolean).join(" · ")}</p>
         </div>
 
         <div className="flex flex-wrap items-end justify-between gap-4 border-t border-forest/10 pt-4 md:col-span-2 lg:col-span-1 lg:flex-col lg:items-stretch lg:justify-center lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
@@ -128,19 +131,25 @@ function TimePanel({ slot }: { slot: Slot }) {
     const c = classOn(d);
     return Boolean(c && now && !classStarted(c, d, now));
   };
+  const isFull = (d: string) => {
+    const c = classOn(d);
+    return Boolean(c && classFull(c, d));
+  };
   const days = now ? upcomingDays(now.date, ahead + 1).filter(open) : [];
-  const date = picked && days.includes(picked) ? picked : (days[0] ?? "");
+  const free = days.filter((d) => !isFull(d));
+  const date = picked && free.includes(picked) ? picked : (free[0] ?? "");
   const item = date ? classOn(date) : undefined;
-  const maxGuests = item?.maxGuests ?? slot.classes[0].maxGuests;
-  const total = item ? bookingTotal(item, guests) : 0;
+  const maxGuests = item ? guestLimit(item, date) : slot.classes[0].maxGuests;
+  const left = item ? placesLeft(item, date) : null;
+  const total = item ? bookingTotal(item, Math.min(guests, maxGuests)) : 0;
 
   return (
     <div className="border-t border-forest/10 bg-sand/60 p-5 sm:p-7">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
         <div className="min-w-0 space-y-7">
           <div>
-            <DayPicker value={date} onChange={setPicked} daysAhead={ahead + 1} hide={(d) => !days.includes(d)} label="Which day?" />
-            {now && days.length === 0 && <p className="mt-3 text-muted">No days left to book at this time. Please message us.</p>}
+            <DayPicker value={date} onChange={setPicked} daysAhead={ahead + 1} hide={(d) => !days.includes(d)} full={isFull} label="Which day?" />
+            {now && free.length === 0 && <p className="mt-3 text-muted">No days left to book at this time. Please message us.</p>}
           </div>
           {item && (
             <div aria-live="polite" className="flex items-center gap-4 rounded-xl border border-forest bg-white p-4">
@@ -149,12 +158,18 @@ function TimePanel({ slot }: { slot: Slot }) {
                 <span className="block font-medium text-ink">{item.title}</span>
                 <span className="block text-sm text-muted">
                   {formatDay(date, { weekday: "long", day: "numeric", month: "long" })} · {formatTimeRange(slot.time, slot.durationMin)}
+                  {item.level && ` · ${item.level}`}
                 </span>
               </span>
             </div>
           )}
           <div className="rounded-xl bg-white p-4 ring-1 ring-forest/10">
             <GuestStepper id={`${uid}-guests`} value={Math.min(guests, maxGuests)} onChange={setGuests} max={maxGuests} />
+            {left != null && left <= 5 && (
+              <p className="mt-2 text-sm text-clay-dark">
+                Only {left} {left === 1 ? "place" : "places"} left in this class.
+              </p>
+            )}
           </div>
         </div>
 
@@ -171,7 +186,7 @@ function TimePanel({ slot }: { slot: Slot }) {
             {item && (
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">
-                  {formatMoney(item.price, item.currency)} × {guests}
+                  {formatMoney(item.price, item.currency)} × {Math.min(guests, maxGuests)}
                 </dt>
                 <dd className="font-medium tabular-nums text-ink">{formatMoney(total, item.currency)}</dd>
               </div>

@@ -95,6 +95,7 @@ export function ellaFallback(): EllaContent {
       bookingDaysAhead: classBookingDaysAhead,
       guideText: ellaGuide,
       maxGuests: 10,
+      classCapacity: 25,
       seoTitle: "Yoga Classes in Ella, Sri Lanka | 1 World Yoga",
       seoDescription: `Yoga classes in Ella every day at 9 am, 4 pm and 6:30 pm: Vinyasa, Hatha, Yin, Sivananda and more in an open-air shala on Wellawaya Road. All levels, mats provided. Drop-in ${formatLkr(price)}.`,
     },

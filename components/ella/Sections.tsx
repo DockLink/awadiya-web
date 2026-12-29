@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getUpcomingRetreats } from "@/lib/retreats";
-import { formatDateRange, formatLkr, formatUsd } from "@/lib/format";
+import { formatDateRange, formatLkr, formatPrice } from "@/lib/format";
 import { formatDay } from "@/lib/booking";
 import { waLink } from "@/lib/whatsapp";
 import { photoSpan, placeholderFor, type EllaContent, type Section } from "@/lib/cms/ella-types";
@@ -147,7 +147,7 @@ export function ClassStyles({ content }: Props) {
               )}
             </div>
             <h3 className="mt-4 text-2xl">{st.name}</h3>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{st.description}</p>
+            <p className="mt-1 hyphens-auto break-words text-justify text-sm leading-relaxed text-muted">{st.description}</p>
           </li>
         ))}
       </ul>
@@ -388,7 +388,7 @@ export async function RetreatCrossSell({ content }: Props) {
               <p className="mt-2 text-white/85">
                 Next retreat <span className="whitespace-nowrap font-medium text-white">{formatDateRange(next.start, next.end)}</span> ·{" "}
                 <span className="whitespace-nowrap">
-                  {formatUsd(next.priceUsd)} {next.priceNote}
+                  {formatPrice(next.price, next.currency)} {next.priceNote}
                 </span>
               </p>
             )}

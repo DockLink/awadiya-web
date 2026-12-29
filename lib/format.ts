@@ -26,3 +26,5 @@ export function todayInSriLanka(now: Date): string {
 
 export const formatLkr = (n: number) => `LKR ${n.toLocaleString("en-US")}`;
 export const formatUsd = (n: number) => `USD ${n.toLocaleString("en-US")}`;
+/** "USD 250" or "LKR 25,000": a price in the currency it was set in. */
+export const formatPrice = (n: number, currency: string) => `${currency} ${n.toLocaleString("en-US")}`;

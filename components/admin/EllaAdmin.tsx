@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { saveSettings } from "@/app/admin/actions";
-import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS, type EllaSectionKey } from "@/lib/cms/ella-types";
+import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS, MAX_STYLE_DESCRIPTION, type EllaSectionKey } from "@/lib/cms/ella-types";
 import { formatLkr } from "@/lib/format";
 import { RecordList, type Row } from "@/components/admin/RecordList";
 import { SingleForm } from "@/components/admin/SingleForm";
@@ -77,7 +77,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
               fields={[
                 { name: "name", label: "Name", type: "text", placeholder: "e.g. Kids yoga" },
                 { name: "slug", label: "Short id", type: "text", placeholder: "e.g. kids-yoga", help: "Lowercase and dashes. Used in booking links; avoid changing it later." },
-                { name: "description", label: "Description", type: "textarea", rows: 3 },
+                { name: "description", label: "Description", type: "textarea", rows: 3, maxLength: MAX_STYLE_DESCRIPTION },
                 { name: "image_url", label: "Photo", type: "image", folder: "ella/styles", help: "Portrait (3:4) works best." },
                 { name: "image_alt", label: "Photo description", type: "text", wide: true, help: "What the photo shows, for screen readers and Google." },
                 { name: "bookable", label: "Can be booked online", type: "checkbox", help: "Its timetable classes can be booked by time. Untick to show them on the timetable only." },
@@ -89,7 +89,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
         )}
 
         {tab === "timetable" && (
-          <Panel title="Weekly timetable" intro="Classes that repeat every week: one entry per class and start time, ticking the days it runs. Guests book by day and time from this list, and it is shown as the weekly timetable. Times are Sri Lanka time.">
+          <Panel title="Weekly timetable" intro="Classes that repeat every week: one entry per class and start time, ticking the days it runs. Only one class can run at a time. Guests book by day and time from this list, and it is shown as the weekly timetable. Times are Sri Lanka time.">
             {styleOptions.length === 0 ? (
               <p className="text-muted">Add a class type first.</p>
             ) : (
@@ -315,6 +315,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
     booking_days_ahead: s.booking_days_ahead ?? 14,
     guide_text: s.guide_text ?? "",
     max_guests: s.max_guests ?? 10,
+    class_capacity: s.class_capacity ?? 25,
     seo_title: s.seo_title ?? "",
     seo_description: s.seo_description ?? "",
   };
@@ -328,6 +329,7 @@ function SettingsPanel({ settings }: { settings: Values | null }) {
           { name: "drop_in_price_lkr", label: "Drop-in price (LKR)", type: "number", min: 0, help: "Used on the booking cards, hero and quick facts." },
           { name: "walk_ins_welcome", label: "Walk-ins", type: "select", options: [{ value: "unknown", label: "Not decided (say “message us”)" }, { value: "yes", label: "Welcome" }, { value: "no", label: "Message first" }] },
           { name: "max_guests", label: "Most guests per booking", type: "number", min: 1, max: 50 },
+          { name: "class_capacity", label: "Places per class", type: "number", min: 1, max: 500, help: "Most people in one class on one day (e.g. Monday 9:00 am), all bookings together. When it fills up, that day shows as Full. Cancelled bookings free their places." },
           { name: "booking_days_ahead", label: "Bookable days ahead", type: "number", min: 1, max: 90 },
           { name: "guide_text", label: "“Guided by …” on booking cards", type: "text" },
           { name: "what_to_bring", label: "What to bring", type: "lines" },

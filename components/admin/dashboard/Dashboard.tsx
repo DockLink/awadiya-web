@@ -8,12 +8,12 @@ import { Donations, type GiftRow } from "@/components/admin/dashboard/Donations"
 import { SECTIONS, href, type Params, type SectionKey } from "@/components/admin/dashboard/params";
 import { LoadError, fetchAll, headcount, plural, type Db } from "@/components/admin/dashboard/shared";
 
-export type UpcomingRow = Pick<BookingRow, "kind" | "start_date" | "end_date" | "guests" | "status" | "total">;
+export type UpcomingRow = Pick<BookingRow, "kind" | "start_date" | "end_date" | "guests" | "status" | "total" | "currency">;
 
 /** Bookings and gifts in one place: Ella classes, retreats, donations. Read by admins only (RLS). */
 export async function Dashboard({ db, p, today }: { db: Db; p: Params; today: string }) {
   const [upcoming, gifts] = await Promise.all([
-    fetchAll<UpcomingRow>((a, b) => db.from("bookings").select("id, kind, start_date, end_date, guests, status, total").gte("end_date", today).order("id").range(a, b)),
+    fetchAll<UpcomingRow>((a, b) => db.from("bookings").select("id, kind, start_date, end_date, guests, status, total, currency").gte("end_date", today).order("id").range(a, b)),
     fetchAll<GiftRow>((a, b) =>
       db
         .from("donations")

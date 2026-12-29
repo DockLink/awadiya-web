@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getRetreatBookables } from "@/lib/booking-catalog";
-import { formatDateRange, formatUsd } from "@/lib/format";
+import { formatDateRange, formatPrice } from "@/lib/format";
 import type { BookingRow } from "@/components/admin/BookingCard";
 import { BookingList } from "@/components/admin/dashboard/BookingList";
 import type { UpcomingRow } from "@/components/admin/dashboard/Dashboard";
@@ -13,7 +13,10 @@ const SITE_STATUS = { open: "Open", few: "Few places left", full: "Full" } as co
 /** Retreat bookings, one group per retreat date on the Retreats page. */
 export async function RetreatBookings({ db, p, today, upcoming }: { db: Db; p: Params; today: string; upcoming: UpcomingRow[] }) {
   const toConfirm = upcoming.filter((b) => b.status === "new").length;
-  const value = upcoming.filter(counted).reduce((n, b) => n + b.total, 0);
+  // Retreats can be priced in USD or LKR: one sum per currency, never added together.
+  const sums = new Map<string, number>();
+  for (const b of upcoming.filter(counted)) sums.set(b.currency, (sums.get(b.currency) ?? 0) + b.total);
+  const value = sums.size ? [...sums].sort(([a], [b]) => (a === "USD" ? -1 : b === "USD" ? 1 : 0)).map(([c, n]) => formatPrice(n, c)).join(" · ") : formatPrice(0, "USD");
 
   return (
     <div className="space-y-8">
@@ -21,7 +24,7 @@ export async function RetreatBookings({ db, p, today, upcoming }: { db: Db; p: P
         <Tile label="Guests booked" value={headcount(upcoming)} href={href({ section })} />
         <Tile label="New requests to confirm" value={toConfirm} href={href({ section, view: "list", status: "new" })} accent={toConfirm > 0} />
         <Tile label="Guests paid" value={headcount(upcoming.filter((b) => b.status === "paid"))} href={href({ section, view: "list", status: "paid" })} />
-        <Tile label="Value of these bookings" value={formatUsd(value)} href={href({ section, view: "list" })} />
+        <Tile label="Value of these bookings" value={value} href={href({ section, view: "list" })} />
       </Tiles>
       <ViewTabs
         label="Retreat booking views"
@@ -51,7 +54,7 @@ async function ByRetreat({ db, p, today }: { db: Db; p: Params; today: string })
     start: r.dates.mode === "fixed" ? r.dates.start : "",
     title: r.title,
     sub: [r.when, r.meta, r.guide].filter(Boolean).join(" · "),
-    extra: `On the site: ${SITE_STATUS[r.status]}${r.spotsLeft != null ? `, ${r.spotsLeft} ${r.spotsLeft === 1 ? "place" : "places"} left` : ""} · ${formatUsd(r.price)} ${r.unit}`,
+    extra: `On the site: ${SITE_STATUS[r.status]}${r.spotsLeft != null ? `, ${r.spotsLeft} ${r.spotsLeft === 1 ? "place" : "places"} left` : ""} · ${formatPrice(r.price, r.currency)} ${r.unit}`,
     rows: rows.filter((b) => b.item_id === r.id),
   }));
   // Booked retreats that aren't on the site now (hidden, deleted or ended) still show, so no guest is lost.

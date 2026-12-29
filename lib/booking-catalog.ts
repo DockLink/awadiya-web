@@ -3,6 +3,7 @@ import { getRetreatContent } from "@/lib/cms/retreats";
 import { dayCount, formatDateRange } from "@/lib/format";
 import { formatTimeRange } from "@/lib/class-time";
 import type { Bookable } from "@/lib/booking";
+import { bookedByDay, getBookedPlaces } from "@/lib/availability";
 import shalaView from "@/public/images/ella/shala-view.jpg";
 import shalaMats from "@/public/images/ella/shala-mats.jpg";
 
@@ -25,8 +26,8 @@ export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
       summary: r.summary ?? "Daily yoga, meditation, river and jungle in our off-grid sanctuary.",
       meta: `${days} days · ${r.location}`,
       images: images.length ? images : [{ src: shalaView, alt: "The open-air shala" }],
-      price: r.priceUsd,
-      currency: "USD",
+      price: r.price,
+      currency: r.currency,
       unit: "per person",
       priceNote: r.priceNote,
       status: r.status,
@@ -43,7 +44,7 @@ export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
  * Guests choose a day it runs; content from the CMS (lib/cms/ella.ts).
  */
 export async function getClassBookables(): Promise<Bookable[]> {
-  const { sessions, styles, settings, closures } = await getEllaContent();
+  const [{ sessions, styles, settings, closures }, booked] = await Promise.all([getEllaContent(), getBookedPlaces()]);
   const closed = closures.map((c) => c.date);
   const styleBy = new Map(styles.map((s) => [s.name, s]));
   return sessions
@@ -59,6 +60,7 @@ export async function getClassBookables(): Promise<Bookable[]> {
         guide: c.teacher ?? settings.guideText,
         summary: style?.description ?? "",
         meta: [`${c.durationMin} min`, c.level, c.teacher && `with ${c.teacher}`].filter(Boolean).join(" · "),
+        level: c.level,
         images: [
           ...(style?.image ? [{ src: style.image, alt: style.imageAlt || c.name }] : []),
           { src: shalaView, alt: "The thatched shala opening onto green hills" },
@@ -70,7 +72,16 @@ export async function getClassBookables(): Promise<Bookable[]> {
         priceNote: "mats and props included",
         status: "open",
         maxGuests: settings.maxGuests,
-        dates: { mode: "weekly", days: c.days, time: c.time, durationMin: c.durationMin, daysAhead: settings.bookingDaysAhead, closed },
+        dates: {
+          mode: "weekly",
+          days: c.days,
+          time: c.time,
+          durationMin: c.durationMin,
+          daysAhead: settings.bookingDaysAhead,
+          closed,
+          capacity: settings.classCapacity,
+          booked: bookedByDay(booked, `class:${c.id}`),
+        },
       } satisfies Bookable;
     });
 }

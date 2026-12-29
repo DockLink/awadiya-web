@@ -47,8 +47,8 @@ export function retreatEventsJsonLd(items: Retreat[]) {
       organizer: { "@type": "Organization", name: site.name, url: site.url },
       offers: {
         "@type": "Offer",
-        price: r.priceUsd,
-        priceCurrency: "USD",
+        price: r.price,
+        priceCurrency: r.currency,
         availability: r.status === "full" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
         url: `${site.url}/retreats`,
       },

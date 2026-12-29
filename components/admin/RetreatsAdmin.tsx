@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { saveSettings } from "@/app/admin/actions";
 import { RETREAT_SECTION_KEYS, type RetreatSectionKey } from "@/lib/cms/retreat-types";
-import { dayCount, formatDateRange, formatUsd } from "@/lib/format";
+import { dayCount, formatDateRange, formatPrice } from "@/lib/format";
 import { RecordList, type Row } from "@/components/admin/RecordList";
 import { SingleForm } from "@/components/admin/SingleForm";
 import { SectionForm, SectionsEditor, type SectionInfo } from "@/components/admin/SectionsEditor";
@@ -46,7 +46,7 @@ const SECTION_INFO: Record<RetreatSectionKey, SectionInfo> = {
   who: { label: "Who it’s for", image: true, message: "Closing line, e.g. “Small groups, all inclusive…”" },
   dates: { label: "Dates & prices" },
   terms: { label: "Booking terms", noLabel: true, hint: "Only shown when a deposit, payment or cancellation term is filled in (Booking & terms tab)." },
-  included: { label: "What’s included", introHelp: "{price} is replaced with the lowest upcoming price, e.g. USD 250." },
+  included: { label: "What’s included", introHelp: "{price} is replaced with the lowest upcoming price, e.g. USD 250 (with both USD and LKR prices, the lowest USD one)." },
   day: { label: "A day at the retreat" },
   itinerary: { label: "Day by day", hint: "Only shown when the Day by day tab has entries." },
   stay: { label: "Where you stay" },
@@ -60,6 +60,12 @@ const SECTION_INFO: Record<RetreatSectionKey, SectionInfo> = {
 };
 
 const STATUS_LABEL: Record<string, string> = { open: "Open", few: "Few spots left", full: "Full" };
+const CURRENCIES = [
+  { value: "USD", label: "USD (US dollars)" },
+  { value: "LKR", label: "LKR (Sri Lankan rupees)" },
+];
+/** A retreat type saved before prices could be in LKR has no currency yet: USD. */
+const currencyOf = (v: unknown) => (v === "LKR" ? "LKR" : "USD");
 
 export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
   const [tab, setTab] = useState<Tab>("dates");
@@ -123,15 +129,17 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
                 rows={data.dates}
                 addLabel="Add dates"
                 emptyText="No dates. The page shows “New dates coming soon”."
-                blank={{ program_id: programOptions[0].value, start_date: "", end_date: "", status: "open", spots_left: "", price_usd: "", price_note: "", offer: "", guide: "", summary: "", location: "", max_guests: "", published: true }}
+                blank={{ program_id: programOptions[0].value, start_date: "", end_date: "", status: "open", spots_left: "", price_usd: "", currency: "", price_note: "", offer: "", guide: "", summary: "", location: "", max_guests: "", max_participants: "", published: true }}
                 fields={[
                   { name: "program_id", label: "Retreat type", type: "select", options: programOptions },
                   { name: "status", label: "Availability", type: "select", options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })) },
                   { name: "start_date", label: "First day", type: "date" },
                   { name: "end_date", label: "Last day", type: "date" },
-                  { name: "spots_left", label: "Spots left", type: "number", min: 0, help: "Leave empty if you don’t track it. 0 shows as Full." },
+                  { name: "max_participants", label: "Maximum participants", type: "number", min: 1, help: "Empty: the retreat type’s. Bookings made on the website count against it; when it fills up, the date shows as Full." },
+                  { name: "spots_left", label: "Spots left", type: "number", min: 0, help: "Optional manual override. Leave empty to count from Maximum participants. 0 shows as Full." },
                   { name: "max_guests", label: "Most guests per booking", type: "number", min: 1, help: "Empty: the retreat type’s." },
-                  { name: "price_usd", label: "Price (USD)", type: "number", min: 0, help: "Empty: the retreat type’s price." },
+                  { name: "price_usd", label: "Price", type: "number", min: 0, help: "Empty: the retreat type’s price and currency." },
+                  { name: "currency", label: "Currency", type: "select", empty: "Same as the retreat type", options: CURRENCIES, help: "For this date’s own price." },
                   { name: "price_note", label: "Price note", type: "text", placeholder: "Empty: the type’s, e.g. all inclusive" },
                   { name: "offer", label: "Offer", type: "text", placeholder: "Empty: the type’s, e.g. Bring a friend: 20% off" },
                   { name: "guide", label: "Guided by", type: "text", placeholder: "Empty: the type’s" },
@@ -142,7 +150,9 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
                 summary={(r) => {
                   const p = programOf(r.program_id);
                   const ended = String(r.end_date) < data.today;
-                  const price = r.price_usd !== null && r.price_usd !== "" ? Number(r.price_usd) : Number(p?.price_usd ?? 0);
+                  const own = r.price_usd !== null && r.price_usd !== "";
+                  const price = own ? Number(r.price_usd) : Number(p?.price_usd ?? 0);
+                  const currency = currencyOf(own && r.currency ? r.currency : p?.currency);
                   return {
                     title: `${formatDateRange(String(r.start_date), String(r.end_date))} · ${p?.name ?? "?"}`,
                     detail: [
@@ -150,7 +160,12 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
                       `${dayCount(String(r.start_date), String(r.end_date))} days`,
                       Number(r.spots_left) === 0 && r.spots_left !== null && r.spots_left !== "" ? "Full" : STATUS_LABEL[String(r.status)],
                       r.spots_left !== null && r.spots_left !== "" ? `${r.spots_left} spots left` : null,
-                      formatUsd(price),
+                      r.max_participants != null && r.max_participants !== ""
+                        ? `max ${r.max_participants} participants`
+                        : p?.group_size_max != null && p.group_size_max !== ""
+                          ? `max ${p.group_size_max} participants`
+                          : null,
+                      formatPrice(price, currency),
                     ]
                       .filter(Boolean)
                       .join(" · "),
@@ -168,23 +183,24 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
               rows={data.programs}
               addLabel="Add a retreat type"
               deleteWarning="All its dates and day-by-day plan are deleted too. To keep them, hide the type instead."
-              blank={{ slug: "", name: "", summary: "", days: 4, nights: "", group_size_max: "", price_usd: 250, price_note: "all inclusive", location: "Avadiya, Maligawila", guide: "", offer: "", max_guests: 8, published: true }}
+              blank={{ slug: "", name: "", summary: "", days: 4, nights: "", group_size_max: "", price_usd: 250, currency: "USD", price_note: "all inclusive", location: "Avadiya, Maligawila", guide: "", offer: "", max_guests: 8, published: true }}
               fields={[
                 { name: "name", label: "Name", type: "text", placeholder: "e.g. Jungle Reset" },
                 { name: "slug", label: "Short id", type: "text", placeholder: "e.g. jungle-reset", help: "Lowercase and dashes." },
                 { name: "summary", label: "Summary (booking card)", type: "textarea", rows: 3 },
                 { name: "days", label: "Days", type: "number", min: 1 },
                 { name: "nights", label: "Nights", type: "number", min: 0, help: "Optional, e.g. 3." },
-                { name: "price_usd", label: "Price (USD)", type: "number", min: 0 },
+                { name: "price_usd", label: "Price", type: "number", min: 0, help: "Per person, in the currency below." },
+                { name: "currency", label: "Currency", type: "select", options: CURRENCIES, help: "USD or LKR. Card payments are taken in this currency." },
                 { name: "price_note", label: "Price note", type: "text", placeholder: "all inclusive" },
-                { name: "group_size_max", label: "Largest group", type: "number", min: 1, help: "Optional." },
+                { name: "group_size_max", label: "Maximum participants", type: "number", min: 1, help: "Per date, all bookings together. Dates can set their own. Empty: no limit." },
                 { name: "max_guests", label: "Most guests per booking", type: "number", min: 1 },
                 { name: "location", label: "Location", type: "text" },
                 { name: "guide", label: "Guided by", type: "text" },
                 { name: "offer", label: "Offer", type: "text", wide: true, placeholder: "e.g. Bring a friend: 20% off" },
                 published,
               ]}
-              summary={(r) => ({ title: String(r.name), detail: [`${r.days} days`, r.nights ? `${r.nights} nights` : null, formatUsd(Number(r.price_usd)), r.price_note].filter(Boolean).join(" · ") })}
+              summary={(r) => ({ title: String(r.name), detail: [`${r.days} days`, r.nights ? `${r.nights} nights` : null, formatPrice(Number(r.price_usd), currencyOf(r.currency)), r.price_note].filter(Boolean).join(" · ") })}
             />
           </Panel>
         )}
@@ -273,7 +289,7 @@ export function RetreatsAdmin({ data }: { data: RetreatsAdminData }) {
               />
               <div className="mt-5">{photoEditor("stay", "Add a room photo", true)}</div>
             </Panel>
-            <Panel title="Food" intro="The food text is under Page text. The first three photos are shown, the first one large.">
+            <Panel title="Food" intro="The food text is under Page text. All photos are shown, the first one large. Use the arrows to change the order.">
               <SingleForm
                 initial={settings(["dietary_note"])}
                 save={saveRetreatSettings}

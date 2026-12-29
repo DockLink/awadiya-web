@@ -8,7 +8,7 @@ import { DAYS } from "@/lib/cms/ella-types";
 export type Values = Record<string, unknown>;
 
 export type Field =
-  | { name: string; label: string; type: "text" | "textarea" | "url"; help?: string; placeholder?: string; rows?: number; wide?: boolean }
+  | { name: string; label: string; type: "text" | "textarea" | "url"; help?: string; placeholder?: string; rows?: number; wide?: boolean; /** Textarea only: stops typing at this length and shows a counter. */ maxLength?: number }
   | { name: string; label: string; type: "number"; help?: string; min?: number; max?: number; placeholder?: string }
   | { name: string; label: string; type: "date" | "time"; help?: string }
   | { name: string; label: string; type: "select"; options: { value: string; label: string }[]; help?: string; empty?: string }
@@ -55,7 +55,12 @@ export function FieldInput({ field, value, onChange, error }: { field: Field; va
     case "textarea":
       return (
         <Wrap label={field.label} help={field.help} error={error} htmlFor={id} wide>
-          <textarea id={id} rows={field.rows ?? 3} value={str} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} className={inputCls} />
+          <textarea id={id} rows={field.rows ?? 3} maxLength={field.maxLength} value={str} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} className={inputCls} />
+          {field.maxLength !== undefined && (
+            <p className={`mt-1 text-right text-xs tabular-nums ${str.length > field.maxLength ? "font-medium text-clay-dark" : "text-muted"}`}>
+              {str.length} / {field.maxLength} characters
+            </p>
+          )}
         </Wrap>
       );
     case "number":

@@ -2,7 +2,7 @@
 //
 // Prisma owns the tables below. What Prisma can't describe lives as raw SQL at the end of
 // each migration: CHECK constraints, Row Level Security policies, grants, triggers that keep
-// `updated_at` current, the is_admin() / campaign_totals() functions, the `media` storage
+// `updated_at` current, the is_admin() / campaign_totals() / booked_places() functions, the `media` storage
 // bucket, and the trigger that removes an admin when their Supabase user is deleted. The site reads and writes through the
 // Supabase API, which relies on those policies, so always change the database through
 // `prisma/migrations`, never by hand.
@@ -138,6 +138,8 @@ model EllaSettings {
   bookingDaysAhead  Int      @default(14) @map("booking_days_ahead")
   guideText         String   @default("the 1 World Yoga teachers") @map("guide_text")
   maxGuests         Int      @default(10) @map("max_guests")
+  /// Most people in one class on one day, all bookings together (CHECK in SQL)
+  classCapacity     Int      @default(25) @map("class_capacity")
   seoTitle          String   @default("") @map("seo_title")
   seoDescription    String   @default("") @map("seo_description")
   updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
@@ -271,8 +273,12 @@ model RetreatProgram {
   summary      String   @default("")
   days         Int      @default(4)
   nights       Int?
+  /// Maximum participants per date, all bookings together. null = no limit.
   groupSizeMax Int?     @map("group_size_max")
+  /// The price, in `currency` (the column keeps its old name).
   priceUsd     Int      @default(250) @map("price_usd")
+  /// 'USD' | 'LKR' (CHECK in SQL)
+  currency     String   @default("USD")
   priceNote    String   @default("all inclusive") @map("price_note")
   location     String   @default("Avadiya, Maligawila")
   guide        String   @default("")
@@ -294,7 +300,10 @@ model RetreatDate {
   programId String   @map("program_id") @db.Uuid
   startDate DateTime @map("start_date") @db.Date
   endDate   DateTime @map("end_date") @db.Date
+  /// The date's own price, in its `currency` or else the retreat type's. null = the type's price.
   priceUsd  Int?     @map("price_usd")
+  /// 'USD' | 'LKR' (CHECK in SQL), set only with the date's own price. null = the retreat type's.
+  currency  String?
   priceNote String   @default("") @map("price_note")
   /// 'open' | 'few' | 'full' (CHECK in SQL)
   status    String   @default("open")
@@ -304,6 +313,8 @@ model RetreatDate {
   summary   String   @default("")
   location  String   @default("")
   maxGuests Int?     @map("max_guests")
+  /// Maximum participants, all bookings together. null = the retreat type's group_size_max.
+  maxParticipants Int? @map("max_participants")
   published Boolean  @default(true)
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
