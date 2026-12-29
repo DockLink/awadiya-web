@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { formatDay, todayInSriLankaNow, upcomingDays, type Bookable } from "@/lib/booking";
+import { formatDay, placesLabel, todayInSriLankaNow, upcomingDays, type Bookable } from "@/lib/booking";
 import { nowInSriLanka } from "@/lib/class-time";
 import { Minus, Plus } from "@/components/ui/Icons";
 import { placeholderFor } from "@/lib/cms/ella-types";
@@ -192,6 +192,7 @@ export function PhotoCarousel({ item, sizes, priority = false }: { item: Bookabl
 
 export function availabilityBadge(item: Bookable): string | null {
   if (item.status === "full") return "Fully booked";
+  if (item.dates.mode === "fixed" && placesLabel(item)) return placesLabel(item);
   if (typeof item.spotsLeft === "number" && item.spotsLeft <= 5) return `Only ${item.spotsLeft} ${item.spotsLeft === 1 ? "space" : "spaces"} left`;
   if (item.status === "few") return "Few spaces left";
   return null;

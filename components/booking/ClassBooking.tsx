@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { bookHref, bookingTotal, classFull, classRunsOn, classStarted, formatDay, formatMoney, guestLimit, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
+import { bookHref, bookingTotal, classFull, classRunsOn, classStarted, formatDay, formatMoney, guestLimit, placesLabel, placesLeft, upcomingDays, type Bookable } from "@/lib/booking";
 import { DAYS, LEVELS, type Day } from "@/lib/cms/ella-types";
 import { formatTime, formatTimeRange, toMinutes } from "@/lib/class-time";
 import { waLink } from "@/lib/whatsapp";
@@ -165,10 +165,8 @@ function TimePanel({ slot }: { slot: Slot }) {
           )}
           <div className="rounded-xl bg-white p-4 ring-1 ring-forest/10">
             <GuestStepper id={`${uid}-guests`} value={Math.min(guests, maxGuests)} onChange={setGuests} max={maxGuests} />
-            {left != null && left <= 5 && (
-              <p className="mt-2 text-sm text-clay-dark">
-                Only {left} {left === 1 ? "place" : "places"} left in this class.
-              </p>
+            {item && placesLabel(item, date) && (
+              <p className={`mt-2 text-sm font-medium ${left != null && left <= 5 ? "text-clay-dark" : "text-forest"}`}>{placesLabel(item, date)} in this class.</p>
             )}
           </div>
         </div>

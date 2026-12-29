@@ -63,7 +63,7 @@ export async function UpcomingRetreats({
                         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.cls}`}>{status.text}</span>
                         {typeof r.spotsLeft === "number" && !full && (
                           <span className="text-xs text-muted">
-                            {r.spotsLeft} {r.spotsLeft === 1 ? "spot" : "spots"} left
+                            {r.maxParticipants != null ? `${r.spotsLeft} of ${r.maxParticipants} places left` : `${r.spotsLeft} ${r.spotsLeft === 1 ? "spot" : "spots"} left`}
                           </span>
                         )}
                         {r.offer && !full && <span className="text-xs font-medium text-clay-dark">{r.offer}</span>}

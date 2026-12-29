@@ -32,6 +32,7 @@ export async function getRetreatBookables(limit = 20): Promise<Bookable[]> {
       priceNote: r.priceNote,
       status: r.status,
       spotsLeft: r.spotsLeft,
+      capacity: r.maxParticipants ?? undefined,
       offer: r.offer,
       maxGuests: r.maxGuests ?? r.spotsLeft ?? 8,
       dates: { mode: "fixed", start: r.start, end: r.end },

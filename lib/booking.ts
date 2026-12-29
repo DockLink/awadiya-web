@@ -35,6 +35,8 @@ export type Bookable = {
   priceNote?: string;
   status: "open" | "few" | "full";
   spotsLeft?: number;
+  /** Retreats: most people on these dates, all bookings together. Undefined: no limit. */
+  capacity?: number;
   offer?: string;
   maxGuests: number;
   /** Retreats have fixed dates; a class runs at a set time on some weekdays, and the guest picks the day. */
@@ -100,6 +102,14 @@ export function placesLeft(item: Bookable, date?: string): number | null {
     return Math.max(0, capacity - (booked?.[date] ?? 0));
   }
   return typeof item.spotsLeft === "number" ? Math.max(0, item.spotsLeft) : null;
+}
+
+/** "20 of 25 places left" for a class on `date`, or a retreat, for guests to see. null when there is no limit. */
+export function placesLabel(item: Bookable, date?: string) {
+  const capacity = item.dates.mode === "weekly" ? item.dates.capacity : item.capacity;
+  if (capacity == null || (item.dates.mode === "weekly" && !date)) return null;
+  const left = placesLeft(item, date) ?? capacity;
+  return `${left} of ${capacity} ${capacity === 1 ? "place" : "places"} left`;
 }
 
 /** True when a class is fully booked on `date`. */
@@ -207,13 +217,16 @@ export function classWhen(item: Bookable, date: string) {
   return `${formatDay(date)} · ${formatTimeRange(item.dates.time, item.dates.durationMin)}`;
 }
 
-/** Plain-text summary for the email and the WhatsApp fallback. */
-export function bookingSummary(item: Bookable, v: BookingValues) {
+/**
+ * Plain-text summary for the emails and the WhatsApp fallback.
+ * `paid`: for a booking paid by card, so it reads "Booking" and "Total" instead of a request's estimate.
+ */
+export function bookingSummary(item: Bookable, v: BookingValues, { paid = false } = {}) {
   const guests = Number(v.guests) || 1;
   return [
-    `Booking request: ${describeBooking(item, v)}`,
+    `${paid ? "Booking" : "Booking request"}: ${describeBooking(item, v)}`,
     `Guests: ${guests}`,
-    `Estimated total: ${formatMoney(bookingTotal(item, guests), item.currency)} (${formatMoney(item.price, item.currency)} ${item.unit})`,
+    `${paid ? "Total" : "Estimated total"}: ${formatMoney(bookingTotal(item, guests), item.currency)} (${formatMoney(item.price, item.currency)} ${item.unit})`,
     item.offer ? `Offer: ${item.offer}` : null,
     v.experience ? `Yoga experience: ${v.experience}` : null,
     "",

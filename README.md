@@ -56,6 +56,7 @@ Originals → web images are listed in `scripts/image-manifest.mjs`. Add a line,
 | `CONTACT_TO_EMAIL` | Where inquiries go (default: the email in `data/site.ts`). |
 | `CONTACT_FROM_EMAIL` | Sender on a domain verified in Resend, e.g. `Avadiya <hello@avadiya.com>`. Also turns on the automatic "We got your message" reply to guests. Without it, Resend's test sender is used, which only delivers to the Resend account's own email. |
 | `ONEPAY_APP_ID`, `ONEPAY_APP_TOKEN`, `ONEPAY_HASH_SALT` | OnePay card payments (from the OnePay portal → Developer Configurations → IPG Apps → ⋮ → View). With all three (and `SUPABASE_SECRET_KEY`) set, the booking page offers "Pay now by card" for Ella classes (LKR) and retreats (USD: ask OnePay to enable USD on the merchant account), and the Donate dialog offers "Give by card" (LKR; paid gifts are added to the campaign total as method `online`). Payments are stored in `online_payments`; OnePay's callback URL is `https://<site>/api/payments/onepay/callback`. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile, the bot check on the booking form (Cloudflare dashboard → Turnstile → Add widget, with your site's domain). Set both or neither: with neither the check is off; with only one, bookings are refused. |
 | `ONEPAY_SITE_URL` | Public HTTPS address OnePay returns guests to (default: the site URL). Set it to a tunnel URL when testing locally. |
 | `ONEPAY_TEST_MODE` | `1` marks payment emails "[TEST]". Remove when live. |
 

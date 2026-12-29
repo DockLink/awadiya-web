@@ -1,13 +1,13 @@
 "use server";
 
 import { headers } from "next/headers";
-import { site } from "@/data/site";
 import { getAllBookables } from "@/lib/booking-catalog";
-import { rateLimited, sendEmail } from "@/lib/mail";
+import { rateLimited } from "@/lib/mail";
 import { nowInSriLanka } from "@/lib/class-time";
 import { onepayConfigured } from "@/lib/payments/onepay";
 import { startPayment } from "@/lib/payments/online-payments";
 import { recordBooking } from "@/lib/bookings";
+import { verifyTurnstile } from "@/lib/turnstile";
 import {
   BOOKING_FIELDS,
   bookingSummary,
@@ -52,93 +52,46 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
     return { status: "failed", values, reason: "You’ve sent several requests in a short time. Please send this one on WhatsApp instead." };
   }
 
-  // Pay now (Ella classes in LKR, retreats in USD), when OnePay is set up. The amount comes from the CMS, never the browser.
-  if (values.pay === "online") {
-    if (!canPayOnline(item) || !onepayConfigured()) {
-      return { status: "failed", values: { ...values, pay: "later" }, reason: "Online payment isn’t available for this booking right now. Send it on WhatsApp and we’ll confirm your place." };
-    }
-    const guests = Number(values.guests);
-    const reference = makeReference(8);
-    try {
-      const url = await startPayment({
-        reference,
-        itemId: item.id,
-        description: describeBooking(item, values),
-        summary: bookingSummary(item, values),
-        guests,
-        total: bookingTotal(item, guests),
-        currency: item.currency,
-        returnPath: "/book/return",
-        name: values.name ?? "",
-        phone: values.phone ?? "",
-        email: values.email ?? "",
-      });
-      await recordBooking({ item, values, reference, payment: "online", status: "awaiting_payment" });
-      return { status: "pay", url, reference };
-    } catch (err) {
-      console.error("[booking] online payment could not start", err);
-      return {
-        status: "failed",
-        values: { ...values, pay: "later" },
-        reason: "We couldn’t start the card payment just now. Nothing was charged. Try again in a minute, or send it on WhatsApp.",
-      };
-    }
+  // Bot check (Cloudflare Turnstile). Checked last, as each token works only once.
+  const human = await verifyTurnstile(formData.get("cf-turnstile-response"), ip, "booking");
+  if (human === "failed") {
+    return { status: "failed", values, reason: "We couldn’t check that you’re not a robot. Please tick the box again and resend, or send it on WhatsApp." };
   }
-
-  if (!process.env.RESEND_API_KEY) {
-    console.error("[booking] RESEND_API_KEY is not set; booking request not sent.");
+  if (human === "unavailable") {
     return { status: "failed", values, reason: "Our booking form can’t send right now. Your details are safe: send the same request on WhatsApp in one tap." };
   }
 
-  const reference = makeReference();
-  const to = process.env.CONTACT_TO_EMAIL || site.email;
-  const from = process.env.CONTACT_FROM_EMAIL || "Avadiya website <onboarding@resend.dev>";
-  const summary = bookingSummary(item, values);
+  // Ella classes and retreats are booked by card only (OnePay). The amount comes from the CMS, never the browser.
+  // When card payment isn't available, the guest books on WhatsApp instead.
+  if (values.pay !== "online" || !canPayOnline(item) || !onepayConfigured()) {
+    return { status: "failed", values, reason: "Card payment isn’t available for this booking right now. Send it on WhatsApp and we’ll confirm your place." };
+  }
 
+  const guests = Number(values.guests);
+  const reference = makeReference(8);
   try {
-    await sendEmail({
-      from,
-      to: [to],
-      ...(values.email ? { reply_to: values.email } : {}),
-      subject: `Booking request ${reference}: ${describeBooking(item, values)} – ${values.name} (${values.guests})`,
-      text: `${summary}\n\nReference: ${reference}\n\n—\nSent from the booking page on ${site.url}/book`,
+    const url = await startPayment({
+      reference,
+      itemId: item.id,
+      description: describeBooking(item, values),
+      // Stored with the payment; the paid emails use it once OnePay confirms the payment.
+      summary: bookingSummary(item, values, { paid: true }),
+      guests,
+      total: bookingTotal(item, guests),
+      currency: item.currency,
+      returnPath: "/book/return",
+      name: values.name ?? "",
+      phone: values.phone ?? "",
+      email: values.email ?? "",
     });
+    await recordBooking({ item, values, reference, payment: "online", status: "awaiting_payment" });
+    return { status: "pay", url, reference };
   } catch (err) {
-    console.error("[booking] send failed", err);
-    return { status: "failed", values, reason: "We couldn’t send your request just now. Nothing is lost: send it on WhatsApp in one tap." };
+    console.error("[booking] online payment could not start", err);
+    return {
+      status: "failed",
+      values,
+      reason: "We couldn’t start the card payment just now. Nothing was charged. Try again in a minute, or send it on WhatsApp.",
+    };
   }
-
-  // Saved for the CMS dashboard only after the team email went out (otherwise the guest is told to use WhatsApp).
-  await recordBooking({ item, values, reference, payment: "later", status: "new" });
-
-  // Confirmation to the guest needs a verified sending domain (CONTACT_FROM_EMAIL). Failure here is not fatal.
-  if (process.env.CONTACT_FROM_EMAIL && values.email) {
-    try {
-      await sendEmail({
-        from,
-        to: [values.email],
-        reply_to: to,
-        subject: `We have your booking request (${reference}) – Avadiya`,
-        text: [
-          `Hi ${values.name},`,
-          "",
-          "Thank you! We have your booking request. Nothing has been paid yet:",
-          "we'll check your place and confirm with you, with how to pay.",
-          site.replyTime,
-          "",
-          summary,
-          "",
-          `Reference: ${reference}`,
-          `Questions? WhatsApp us: ${site.phoneDisplay} (https://wa.me/${site.whatsapp}).`,
-          "",
-          "With warmth,",
-          "Avadiya · 1 World Yoga Ella",
-        ].join("\n"),
-      });
-    } catch (err) {
-      console.error("[booking] confirmation failed", err);
-    }
-  }
-
-  return { status: "sent", name: values.name ?? "", reference };
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getAllBookables } from "@/lib/booking-catalog";
 import { onepayConfigured } from "@/lib/payments/onepay";
+import { turnstileSiteKey } from "@/lib/turnstile";
 import { Container } from "@/components/ui/Section";
 import { BookingCheckout } from "@/components/booking/BookingCheckout";
 
@@ -36,11 +37,11 @@ export default async function Page() {
         <p className="mt-4 max-w-xl text-lg text-muted">
           {onlinePay
             ? "Three short steps. Pay by card and your place is booked straight away."
-            : "Three short steps. Nothing is paid now: we confirm your place with you first."}
+            : "Card payment is not available right now: choose your booking and send it to us on WhatsApp."}
         </p>
         <div className="mt-12">
           <Suspense fallback={<CheckoutFallback />}>
-            <BookingCheckout items={items} onlinePay={onlinePay} />
+            <BookingCheckout items={items} onlinePay={onlinePay} turnstileSiteKey={turnstileSiteKey()} />
           </Suspense>
         </div>
       </Container>
