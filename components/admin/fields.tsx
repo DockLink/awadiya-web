@@ -66,7 +66,7 @@ export function FieldInput({ field, value, onChange, error }: { field: Field; va
     case "number":
       return (
         <Wrap label={field.label} help={field.help} error={error} htmlFor={id}>
-          <input id={id} type="number" inputMode="numeric" min={field.min} max={field.max} value={str} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} className={inputCls} />
+          <input id={id} type="number" inputMode="numeric" min={field.min} max={field.max} value={str} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} onWheel={(e) => e.currentTarget.blur()} aria-invalid={invalid} className={inputCls} />
         </Wrap>
       );
     case "date":
