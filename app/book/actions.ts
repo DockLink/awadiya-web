@@ -1,8 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { getAllBookables } from "@/lib/booking-catalog";
-import { rateLimited } from "@/lib/mail";
+import { rateLimited } from "@/lib/rate-limit";
+import { clientIp, ipKey } from "@/lib/client-ip";
 import { nowInSriLanka } from "@/lib/class-time";
 import { onepayConfigured } from "@/lib/payments/onepay";
 import { startPayment } from "@/lib/payments/online-payments";
@@ -46,9 +46,8 @@ export async function sendBooking(_prev: BookingState, formData: FormData): Prom
   const errors = { ...validateSelection(values, item, nowInSriLanka()), ...validateDetails(values) };
   if (!item || Object.keys(errors).length) return { status: "invalid", errors, values };
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  if (rateLimited(`booking:${ip}`)) {
+  const ip = await clientIp();
+  if (await rateLimited(`booking:${ipKey(ip)}`)) {
     return { status: "failed", values, reason: "You’ve sent several requests in a short time. Please send this one on WhatsApp instead." };
   }
 

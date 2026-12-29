@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
-import { rateLimited } from "@/lib/mail";
+import { rateLimited } from "@/lib/rate-limit";
+import { clientIp, ipKey } from "@/lib/client-ip";
 import { publicClient } from "@/lib/supabase/public";
 import { onepayConfigured } from "@/lib/payments/onepay";
 import { donationItemId, startPayment } from "@/lib/payments/online-payments";
@@ -27,9 +27,8 @@ export async function startDonation(input: { campaignId: string; amountLkr: numb
 
   if (!onepayConfigured()) return { status: "failed", reason: "Card payments aren’t available right now. You can give by bank transfer or on WhatsApp." };
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  if (rateLimited(`donate:${ip}`)) return { status: "failed", reason: "You’ve started several payments in a short time. Please try again in a few minutes." };
+  const ip = await clientIp();
+  if (await rateLimited(`donate:${ipKey(ip)}`)) return { status: "failed", reason: "You’ve started several payments in a short time. Please try again in a few minutes." };
 
   const amount = Math.floor(Number(input.amountLkr));
   const campaignId = String(input.campaignId ?? "");

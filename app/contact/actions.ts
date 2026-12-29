@@ -1,8 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { site } from "@/data/site";
-import { rateLimited, sendEmail } from "@/lib/mail";
+import { sendEmail } from "@/lib/mail";
+import { rateLimited } from "@/lib/rate-limit";
+import { clientIp, ipKey } from "@/lib/client-ip";
 import { getInquiryOptions } from "@/lib/inquiry-options";
 import { INQUIRY_FIELDS, inquirySummary, validateInquiry, type InquiryState, type InquiryValues } from "@/lib/inquiry";
 
@@ -24,9 +25,8 @@ export async function sendInquiry(_prev: InquiryState, formData: FormData): Prom
   const errors = validateInquiry(values, interests);
   if (Object.keys(errors).length) return { status: "invalid", errors, values };
 
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  if (rateLimited(`inquiry:${ip}`)) {
+  const ip = await clientIp();
+  if (await rateLimited(`inquiry:${ipKey(ip)}`)) {
     return { status: "failed", values, reason: "You’ve sent several messages in a short time. Please try again later, or reach us directly below." };
   }
 
