@@ -150,3 +150,6 @@ export const photoSpan: Record<PhotoSize, string> = {
 
 /** "blur" only works for static imports; uploaded photos fade in instead. */
 export const placeholderFor = (src: ImageSrc) => (typeof src === "string" ? "empty" : "blur");
+
+/** Longest class type description: it is shown in a narrow card on the Ella page. */
+export const MAX_STYLE_DESCRIPTION = 200;

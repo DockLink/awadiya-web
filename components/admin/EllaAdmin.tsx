@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { saveSettings } from "@/app/admin/actions";
-import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS, type EllaSectionKey } from "@/lib/cms/ella-types";
+import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS, MAX_STYLE_DESCRIPTION, type EllaSectionKey } from "@/lib/cms/ella-types";
 import { formatLkr } from "@/lib/format";
 import { RecordList, type Row } from "@/components/admin/RecordList";
 import { SingleForm } from "@/components/admin/SingleForm";
@@ -77,7 +77,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
               fields={[
                 { name: "name", label: "Name", type: "text", placeholder: "e.g. Kids yoga" },
                 { name: "slug", label: "Short id", type: "text", placeholder: "e.g. kids-yoga", help: "Lowercase and dashes. Used in booking links; avoid changing it later." },
-                { name: "description", label: "Description", type: "textarea", rows: 3 },
+                { name: "description", label: "Description", type: "textarea", rows: 3, maxLength: MAX_STYLE_DESCRIPTION },
                 { name: "image_url", label: "Photo", type: "image", folder: "ella/styles", help: "Portrait (3:4) works best." },
                 { name: "image_alt", label: "Photo description", type: "text", wide: true, help: "What the photo shows, for screen readers and Google." },
                 { name: "bookable", label: "Can be booked online", type: "checkbox", help: "Its timetable classes can be booked by time. Untick to show them on the timetable only." },

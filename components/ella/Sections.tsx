@@ -147,7 +147,7 @@ export function ClassStyles({ content }: Props) {
               )}
             </div>
             <h3 className="mt-4 text-2xl">{st.name}</h3>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{st.description}</p>
+            <p className="mt-1 hyphens-auto break-words text-justify text-sm leading-relaxed text-muted">{st.description}</p>
           </li>
         ))}
       </ul>

@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { supabaseUrl } from "@/lib/supabase/env";
-import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS } from "@/lib/cms/ella-types";
+import { DAYS, ELLA_SECTION_KEYS, EVENT_STATUSES, LEVELS, MAX_STYLE_DESCRIPTION } from "@/lib/cms/ella-types";
 import { RETREAT_SECTION_KEYS } from "@/lib/cms/retreat-types";
 import { CAMPAIGN_STATUSES, DONATE_SECTION_KEYS, GIFT_METHODS } from "@/lib/cms/donate-types";
 
@@ -68,7 +68,7 @@ export const tableSchemas = {
   class_styles: z.object({
     slug: required(40, "A short id").regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes, e.g. kids-yoga."),
     name: required(80, "Name"),
-    description: text(600),
+    description: z.string().trim().max(MAX_STYLE_DESCRIPTION, `Use ${MAX_STYLE_DESCRIPTION} characters or fewer.`),
     image_url: imageUrl,
     image_alt: text(200),
     bookable: bool,
