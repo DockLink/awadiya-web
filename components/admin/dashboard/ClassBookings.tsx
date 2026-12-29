@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getClassBookables } from "@/lib/booking-catalog";
+import { getClassBookables, getSpecialClassBookables } from "@/lib/booking-catalog";
 import { addDays, classRunsOn, formatDay, type Bookable } from "@/lib/booking";
 import { formatTimeRange, weekdayOf } from "@/lib/class-time";
 import { DAYS } from "@/lib/cms/ella-types";
@@ -11,11 +11,12 @@ import { href, type Params } from "@/components/admin/dashboard/params";
 import { COLUMNS, Empty, Group, LoadError, Tile, Tiles, ViewTabs, fetchAll, headcount, longDay, plural, type Db } from "@/components/admin/dashboard/shared";
 
 const section = "classes" as const;
-const timetable = (c: Bookable) => (c.dates.mode === "weekly" ? `${c.dates.days.join(", ")} · ${c.when}` : c.when);
+const timetable = (c: Bookable) =>
+  c.dates.mode !== "weekly" ? c.when : c.dates.on ? `Special class · ${formatDay(c.dates.on)} · ${c.when}` : `${c.dates.days.join(", ")} · ${c.when}`;
 
 /** Ella class bookings, following the timetable on the Ella Classes page. */
 export async function ClassBookings({ db, p, today, upcoming }: { db: Db; p: Params; today: string; upcoming: UpcomingRow[] }) {
-  const classes = await getClassBookables();
+  const classes = [...(await getClassBookables()), ...(await getSpecialClassBookables())];
   const count = (status: BookingRow["status"]) => upcoming.filter((b) => b.status === status).length;
 
   return (

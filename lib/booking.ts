@@ -12,7 +12,7 @@ import { formatTime, formatTimeRange, toMinutes, weekdayOf } from "@/lib/class-t
 export type Currency = "USD" | "LKR";
 
 export type Bookable = {
-  /** "retreat:<date id>" or "class:<timetable class id>". Used in the /book URL. */
+  /** "retreat:<date id>", "class:<timetable class id>" or "event:<special class id>". Used in the /book URL. */
   id: string;
   kind: "retreat" | "class";
   title: string;
@@ -49,6 +49,8 @@ export type Bookable = {
         time: string;
         durationMin: number;
         daysAhead: number;
+        /** Special classes: the one date it runs (YYYY-MM-DD). */
+        on?: string;
         /** Days the shala is closed (YYYY-MM-DD). */
         closed?: string[];
         /** Most people in this class on one day, all bookings together. Undefined: no limit. */
@@ -82,8 +84,13 @@ export function upcomingDays(today: string, count: number) {
 /** True when a weekly class runs on this date: one of its weekdays, and the shala isn't closed. */
 export function classRunsOn(item: Bookable, date: string) {
   if (item.dates.mode !== "weekly") return false;
+  if (item.dates.on) return date === item.dates.on;
   return item.dates.days.includes(weekdayOf(date)) && !(item.dates.closed ?? []).includes(date);
 }
+
+/** True when a class runs on `date` and `date` is within its booking window from `today`. */
+export const classBookableOn = (item: Bookable, date: string, today: string) =>
+  item.dates.mode === "weekly" && classRunsOn(item, date) && date <= addDays(today, item.dates.daysAhead);
 
 /** True when the class on `date` has already started (Sri Lanka time). */
 export function classStarted(item: Bookable, date: string, now: { date: string; minutes: number }) {

@@ -354,7 +354,7 @@ const SECTION_INFO: Record<EllaSectionKey, SectionInfo> = {
   reviews: { label: "Reviews heading", titleOnly: true },
   book: { label: "Book a class", hint: "Guests pick a day, then a class time from the weekly timetable." },
   schedule: { label: "Weekly timetable", hint: "The whole week at a glance. Only shown when the timetable has classes." },
-  events: { label: "Special classes", message: "WhatsApp message start, e.g. “Hi, I'd like to join ”", hint: "Only shown when there are upcoming special classes." },
+  events: { label: "Special classes", hint: "Only shown when there are upcoming special classes. Each one can be booked and paid by card on its date." },
   styles: { label: "Class types" },
   prices: { label: "Prices" },
   passes: { label: "Class passes", message: "WhatsApp message for “Ask about passes”", hint: "A card under the prices. Untick “Show this section” to hide it." },

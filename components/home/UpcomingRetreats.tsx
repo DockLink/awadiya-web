@@ -19,7 +19,7 @@ export async function UpcomingRetreats({
   id = "upcoming",
   eyebrow = "Upcoming retreats",
   title = "Gift yourself the gift of presence",
-  intro = "Small groups, all inclusive. Reserve your place with a WhatsApp message and we'll confirm the details with you.",
+  intro = "Small groups, all inclusive. Pick your dates and book your place online.",
   className = "",
 }: {
   limit?: number;
@@ -74,9 +74,7 @@ export async function UpcomingRetreats({
                         Join the waiting list
                       </Button>
                     ) : (
-                      <Button href={waLink(`Hi, I'd like to reserve the ${r.name} on ${dates}. We are … people.`)} variant="whatsapp">
-                        <WhatsAppIcon /> Reserve on WhatsApp
-                      </Button>
+                      <Button href="/retreats#dates">Book</Button>
                     )}
                   </li>
                 );
