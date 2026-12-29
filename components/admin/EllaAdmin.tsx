@@ -89,7 +89,7 @@ export function EllaAdmin({ data }: { data: EllaAdminData }) {
         )}
 
         {tab === "timetable" && (
-          <Panel title="Weekly timetable" intro="Classes that repeat every week: one entry per class and start time, ticking the days it runs. Guests book by day and time from this list, and it is shown as the weekly timetable. Times are Sri Lanka time.">
+          <Panel title="Weekly timetable" intro="Classes that repeat every week: one entry per class and start time, ticking the days it runs. Only one class can run at a time. Guests book by day and time from this list, and it is shown as the weekly timetable. Times are Sri Lanka time.">
             {styleOptions.length === 0 ? (
               <p className="text-muted">Add a class type first.</p>
             ) : (

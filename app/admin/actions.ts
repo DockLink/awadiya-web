@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
 import { MEDIA_BUCKET } from "@/lib/supabase/env";
+import { TIMETABLE_COLUMNS, timetableClash, type SavedTimetableEntry, type TimetableEntry } from "@/lib/admin/timetable";
 import {
   CMS_PAGES,
   SORTABLE,
@@ -61,9 +62,16 @@ export async function saveRecord(table: TableName, id: string | null, input: unk
   const { db } = await requireAdmin();
   const parsed = tableSchemas[table].safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
+  if (id !== null && !idSchema.safeParse(id).success) return { ok: false, error: "Unknown item." };
+
+  if (table === "class_sessions") {
+    const { data: saved, error } = await db.from("class_sessions").select(TIMETABLE_COLUMNS);
+    if (error) return dbError(error);
+    const clash = timetableClash(parsed.data as TimetableEntry, id, saved as SavedTimetableEntry[]);
+    if (clash) return { ok: false, error: clash, fields: { start_time: "This time slot is taken on one or more of these days." } };
+  }
 
   if (id !== null) {
-    if (!idSchema.safeParse(id).success) return { ok: false, error: "Unknown item." };
     const { data: saved, error } = await db.from(table).update(parsed.data).eq("id", id).select("id").maybeSingle();
     if (error) return dbError(error);
     if (!saved) return { ok: false, error: "This item no longer exists. Reload the page." };
@@ -103,6 +111,15 @@ export async function setPublished(table: TableName, id: string, published: bool
   if (!("published" in tableSchemas[table].shape)) return { ok: false, error: "This can't be hidden." };
   if (!idSchema.safeParse(id).success) return { ok: false, error: "Unknown item." };
   const { db } = await requireAdmin();
+  // Another class may have taken the time slot while this one was hidden.
+  if (table === "class_sessions" && published) {
+    const { data, error } = await db.from("class_sessions").select(TIMETABLE_COLUMNS);
+    if (error) return dbError(error);
+    const saved = data as SavedTimetableEntry[];
+    const entry = saved.find((s) => s.id === id);
+    const clash = entry && timetableClash({ ...entry, published: true }, id, saved);
+    if (clash) return { ok: false, error: clash };
+  }
   const { error } = await db.from(table).update({ published: Boolean(published) }).eq("id", id);
   if (error) return dbError(error);
   refresh(tagsFor(table));
