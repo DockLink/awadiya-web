@@ -95,7 +95,12 @@ export function BookingCard({ b, showWhat = false, whatLabel }: { b: BookingRow;
             {b.reference} · {money(b.total, b.currency)} · {b.payment === "online" ? "Card (OnePay)" : "Pay later"} · booked {booked(b.created_at)}
           </p>
         </div>
-        <StatusPill status={b.status} />
+        <span className="flex flex-wrap items-center gap-1.5">
+          {b.payment === "later" && (b.status === "new" || b.status === "confirmed") && (
+            <span className="inline-flex shrink-0 items-center rounded-full bg-clay/15 px-2.5 py-0.5 text-xs font-medium text-clay-dark">Payment pending</span>
+          )}
+          <StatusPill status={b.status} />
+        </span>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">

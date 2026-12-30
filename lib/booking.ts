@@ -82,7 +82,7 @@ export function upcomingDays(today: string, count: number) {
 }
 
 /** True when a weekly class runs on this date: one of its weekdays, and the shala isn't closed. */
-export function classRunsOn(item: Bookable, date: string) {
+export function classRunsOn(item: Pick<Bookable, "dates">, date: string) {
   if (item.dates.mode !== "weekly") return false;
   if (item.dates.on) return date === item.dates.on;
   return item.dates.days.includes(weekdayOf(date)) && !(item.dates.closed ?? []).includes(date);
@@ -102,7 +102,7 @@ export function classStarted(item: Bookable, date: string, now: { date: string; 
  * Places still free: in a class on `date`, or on a retreat's dates (spotsLeft).
  * null when there is no limit.
  */
-export function placesLeft(item: Bookable, date?: string): number | null {
+export function placesLeft(item: Pick<Bookable, "dates" | "spotsLeft">, date?: string): number | null {
   if (item.dates.mode === "weekly") {
     const { capacity, booked } = item.dates;
     if (capacity == null || !date) return null;

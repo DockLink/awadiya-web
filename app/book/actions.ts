@@ -6,7 +6,7 @@ import { clientIp, ipKey } from "@/lib/client-ip";
 import { nowInSriLanka } from "@/lib/class-time";
 import { onepayConfigured } from "@/lib/payments/onepay";
 import { startPayment } from "@/lib/payments/online-payments";
-import { recordBooking } from "@/lib/bookings";
+import { makeReference, recordBooking } from "@/lib/bookings";
 import { verifyTurnstile } from "@/lib/turnstile";
 import {
   BOOKING_FIELDS,
@@ -19,13 +19,6 @@ import {
   type BookingState,
   type BookingValues,
 } from "@/lib/booking";
-
-/** Short reference the guest can quote, e.g. "AV-7K3Q9". Online payments use 8 characters: OnePay wants at least 10 in all. */
-function makeReference(length = 5) {
-  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return `AV-${Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("")}`;
-}
 
 export async function sendBooking(_prev: BookingState, formData: FormData): Promise<BookingState> {
   const values: BookingValues = {};

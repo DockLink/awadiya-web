@@ -6,6 +6,7 @@ import { DAYS } from "@/lib/cms/ella-types";
 import type { BookingRow } from "@/components/admin/BookingCard";
 import { inputCls } from "@/components/admin/fields";
 import { BookingList } from "@/components/admin/dashboard/BookingList";
+import { NewClassBooking, type ClassOption } from "@/components/admin/dashboard/NewClassBooking";
 import type { UpcomingRow } from "@/components/admin/dashboard/Dashboard";
 import { href, type Params } from "@/components/admin/dashboard/params";
 import { COLUMNS, Empty, Group, LoadError, Tile, Tiles, ViewTabs, fetchAll, headcount, longDay, plural, type Db } from "@/components/admin/dashboard/shared";
@@ -19,8 +20,11 @@ export async function ClassBookings({ db, p, today, upcoming }: { db: Db; p: Par
   const classes = [...(await getClassBookables()), ...(await getSpecialClassBookables())];
   const count = (status: BookingRow["status"]) => upcoming.filter((b) => b.status === status).length;
 
+  const options: ClassOption[] = classes.map((c) => ({ id: c.id, title: c.title, label: timetable(c), price: c.price, currency: c.currency, unit: c.unit, dates: c.dates }));
+
   return (
     <div className="space-y-8">
+      <NewClassBooking key={`${p.item}|${p.date}`} classes={options} defaultItem={p.item} defaultDate={p.date} today={today} />
       <Tiles>
         <Tile label="Guests today" value={headcount(upcoming.filter((b) => b.start_date === today))} href={href({ section, view: "day", date: today })} />
         <Tile label="Guests, next 7 days" value={headcount(upcoming.filter((b) => b.start_date <= addDays(today, 6)))} href={href({ section, view: "list" })} />
