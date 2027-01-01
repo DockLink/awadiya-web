@@ -4,6 +4,7 @@ import { Container, Eyebrow, SectionHeading } from "@/components/ui/Section";
 import { Check } from "@/components/ui/Icons";
 
 import christina from "@/public/images/home/christina.jpg";
+import chaminda from "@/public/images/story/chaminda.jpg";
 import deck from "@/public/images/story/deck.jpg";
 import house from "@/public/images/home/avadiya-retreat.jpg";
 import tree from "@/public/images/retreats/who-tree.jpg";
@@ -12,7 +13,7 @@ import family from "@/public/images/story/family-planting.jpg";
 import together from "@/public/images/story/together.jpg";
 import ellaStudio from "@/public/images/home/ella-studio.jpg";
 
-const photos = { christina };
+const photos = { christina, chaminda };
 
 /* ---------- The story (editorial) ---------- */
 export function Story() {
@@ -69,12 +70,12 @@ export function Timeline() {
     <section aria-labelledby="timeline-title" className="bg-stone/60 py-20 sm:py-24">
       <Container>
         <SectionHeading id="timeline-title" eyebrow="How it grew" title="One vision, step by step" />
-        <ol className="relative mt-12 grid gap-10 md:grid-cols-4 md:gap-6">
+        <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-6">
           <span aria-hidden className="absolute bottom-0 left-[5px] top-0 w-px bg-forest/20 md:bottom-auto md:left-0 md:right-0 md:top-[5px] md:h-px md:w-auto" />
           {milestones.map((m, i) => (
             <li key={m.title} className="reveal relative pl-8 md:pl-0 md:pt-10">
               <span aria-hidden className={`absolute left-0 top-1.5 size-3 rounded-full ring-4 ring-stone md:top-0 ${i === milestones.length - 1 ? "bg-clay" : "bg-moss"}`} />
-              <p className="text-xs font-medium uppercase tracking-[0.2em] text-clay">{m.year ?? (i === milestones.length - 1 ? "Next" : `Step ${i + 1}`)}</p>
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-clay">{m.year ?? `Step ${i + 1}`}</p>
               <h3 className="mt-2 text-2xl">{m.title}</h3>
               <p className="mt-2 leading-relaxed text-muted">{m.text}</p>
             </li>

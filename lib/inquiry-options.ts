@@ -8,7 +8,6 @@ export async function getInquiryOptions() {
     { value: "Ella class", key: "ella" },
     ...retreats.map((r) => ({ value: `Retreat: ${formatDateRange(r.start, r.end)}`, key: `retreat:${r.start}` })),
     { value: retreats.length ? "Retreat: other dates" : "Retreat", key: "retreat" },
-    { value: "Ravana Falls", key: "ravana" },
     { value: "Something else", key: "other" },
   ];
 }
