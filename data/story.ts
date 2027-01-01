@@ -18,7 +18,6 @@ export const milestones: { year?: string; title: string; text: string }[] = [
   { title: "Hosting travellers", text: "Years of welcoming yoga practitioners and wellness seekers in Sri Lanka." },
   { title: "1 World Yoga, Ella", text: "An open-air shala for daily classes and sound journeys becomes a much-loved part of Ella." },
   { title: "Avadiya, Maligawila", text: "An off-grid retreat and eco-village in the jungle of Maligawila." },
-  { year: "January 2027", title: "Ravana Falls", text: "The next Avadiya space, opening near Ravana Falls." },
 ];
 
 export const vision =
@@ -45,7 +44,7 @@ export const values = [
  * The people. `photo` is optional: only add one once the person has confirmed it shows them.
  * Without a photo, a monogram is shown.
  */
-export const people: { name: string; role: string; text: string; photo?: "christina" }[] = [
+export const people: { name: string; role: string; text: string; photo?: "christina" | "chaminda" }[] = [
   {
     name: "Christina",
     role: "Lead Yoga Teacher & Facilitator",
@@ -56,5 +55,6 @@ export const people: { name: string; role: string; text: string; photo?: "christ
     name: "Chaminda",
     role: "Founder of Avadiya · Co-founder of 1 World Yoga",
     text: "Chaminda’s vision is to create spaces in Sri Lanka that bring together nature, wellbeing, cultural exchange and conscious living through meaningful experiences.",
+    photo: "chaminda",
   },
 ];

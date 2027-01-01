@@ -19,13 +19,12 @@ import { waLink } from "@/lib/whatsapp";
 import { ArrowRight, Check, WhatsAppIcon } from "@/components/ui/Icons";
 
 type Option = { value: string; key: string };
-type Group = "ella" | "retreat" | "ravana" | "other";
+type Group = "ella" | "retreat" | "other";
 type StepId = "interest" | "retreat" | "people" | "when" | "experience" | "details";
 
 const GROUPS: { key: Group; title: string; hint: string }[] = [
   { key: "ella", title: "A yoga class in Ella", hint: "Drop-in classes at our shala, every day" },
   { key: "retreat", title: "A retreat at Avadiya", hint: "Stay with us, practise and rest" },
-  { key: "ravana", title: "Ravana Falls", hint: "Our new space, opening near the falls" },
   { key: "other", title: "Something else", hint: "Private class, group booking, a question…" },
 ];
 
